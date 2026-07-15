@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 const statCards = [
   { label: "Alunos ativos", value: 3, color: "border-green-500", textColor: "text-green-500", bg: "bg-green-50" },
@@ -84,9 +85,9 @@ export default function AlunosPage() {
             </svg>
             2 alunos gratuitos restantes
           </span>
-          <button className="h-10 px-5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors">
-            Criar convite
-          </button>
+          <Link href="/admin/alunos/novo" className="h-10 px-5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors flex items-center gap-2">
+            + Novo aluno
+          </Link>
         </div>
       </div>
 
