@@ -14,17 +14,117 @@ type Exercicio = {
 };
 
 const exerciciosIniciais: Exercicio[] = [
-  { id: 1, nome: "Flexor sentado", grupoMuscular: "Posterior de coxa", categoria: "Musculação", imagem: null, youtube: "", favorito: true, tipo: "app" },
-  { id: 2, nome: "Cadeira abdutora", grupoMuscular: "Glúteo médio", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 3, nome: "Elevação pélvica", grupoMuscular: "Glúteo máximo", categoria: "Musculação", imagem: null, youtube: "", favorito: true, tipo: "app" },
-  { id: 4, nome: "Agachamento livre", grupoMuscular: "Quadríceps", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 5, nome: "Stiff com halter", grupoMuscular: "Posterior de coxa", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 6, nome: "Panturrilha sentado", grupoMuscular: "Panturrilha", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 7, nome: "Pulldown na polia", grupoMuscular: "Latíssimo", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 8, nome: "Remada curvada", grupoMuscular: "Upper back", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  // Posterior de coxa
+  { id: 1,  nome: "Mesa flexora",                    grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 2,  nome: "Cadeira flexora",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 3,  nome: "Flexor sentado",                  grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 4,  nome: "Stiff com barra",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 5,  nome: "Stiff com halter",                grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 6,  nome: "Deadlift romeno",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 7,  nome: "Leg curl deitado",                grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Quadríceps
+  { id: 10, nome: "Agachamento livre",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 11, nome: "Agachamento no smith",            grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 12, nome: "Leg press 45°",                   grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 13, nome: "Cadeira extensora",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 14, nome: "Hack squat",                      grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 15, nome: "Agachamento búlgaro",             grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 16, nome: "Avanço com halter",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 17, nome: "Agachamento sumô",                grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Glúteo máximo
+  { id: 20, nome: "Elevação pélvica (Hip Thrust)",   grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 21, nome: "Elevação pélvica na máquina",     grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 22, nome: "Glúteo no cross (coice)",         grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 23, nome: "Leg press pés altos",             grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 24, nome: "Agachamento profundo",            grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 25, nome: "Glúteo 4 apoios na máquina",      grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Glúteo médio
+  { id: 30, nome: "Cadeira abdutora",                grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 31, nome: "Cadeira abdutora 90°",            grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 32, nome: "Abdução no cross em pé",          grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 33, nome: "Abdução deitada com elástico",    grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 34, nome: "Agachamento lateral",             grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Panturrilha
+  { id: 40, nome: "Panturrilha em pé",               grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 41, nome: "Panturrilha sentado",             grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 42, nome: "Panturrilha no leg press",        grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 43, nome: "Panturrilha unilateral",          grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Latíssimo (costas)
+  { id: 50, nome: "Pulldown na polia (barra larga)", grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 51, nome: "Pulldown triângulo",              grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 52, nome: "Pulldown pronado estreito",       grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 53, nome: "Remada baixa na polia",           grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 54, nome: "Remada unilateral com halter",    grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 55, nome: "Barra fixa",                      grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 56, nome: "Pullover na polia",               grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 57, nome: "Remada curvada com barra",        grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Upper back
+  { id: 60, nome: "Remada na máquina",               grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 61, nome: "Face pull na polia",              grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 62, nome: "Crucifixo invertido",             grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 63, nome: "Voador invertido",                grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 64, nome: "Encolhimento de ombros",          grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Deltóide (ombros)
+  { id: 70, nome: "Desenvolvimento com halter",      grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 71, nome: "Desenvolvimento com barra",       grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 72, nome: "Desenvolvimento Arnold",          grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 73, nome: "Desenvolvimento na máquina",      grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 74, nome: "Elevação lateral com halter",     grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 75, nome: "Elevação lateral na polia",       grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 76, nome: "Elevação lateral na máquina",     grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 77, nome: "Elevação frontal com halter",     grupoMuscular: "Deltóide anterior",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 78, nome: "Elevação frontal com barra",      grupoMuscular: "Deltóide anterior",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Peito
+  { id: 80, nome: "Supino reto com barra",           grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 81, nome: "Supino reto com halter",          grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 82, nome: "Supino inclinado com barra",      grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 83, nome: "Supino inclinado com halter",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 84, nome: "Supino declinado com halter",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 85, nome: "Crucifixo com halter",            grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 86, nome: "Crucifixo na polia",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 87, nome: "Peck deck (voador)",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 88, nome: "Crossover",                       grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 89, nome: "Flexão de braços",                grupoMuscular: "Peito",              categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Tríceps
+  { id: 90, nome: "Tríceps na polia (corda)",        grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 91, nome: "Tríceps na polia (barra)",        grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 92, nome: "Tríceps francês com barra",       grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 93, nome: "Tríceps francês com halter",      grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 94, nome: "Mergulho nas paralelas",          grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 95, nome: "Tríceps testa",                   grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 96, nome: "Kick back com halter",            grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Bíceps
+  { id: 100, nome: "Rosca direta com barra",         grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 101, nome: "Rosca direta com halter",        grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 102, nome: "Rosca alternada",                grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 103, nome: "Rosca concentrada",              grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 104, nome: "Rosca scott",                    grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 105, nome: "Rosca martelo",                  grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 106, nome: "Rosca na polia",                 grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Abdômen
+  { id: 110, nome: "Abdominal crunch",               grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 111, nome: "Crunch na polia",                grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 112, nome: "Abdominal remador",              grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 113, nome: "Elevação de pernas",             grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 114, nome: "Prancha frontal",                grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 115, nome: "Abdominal oblíquo",              grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 116, nome: "Abdominal canivete",             grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 117, nome: "Russian twist",                  grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 118, nome: "Rollout com rodinha",            grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
 ];
 
-const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Panturrilha", "Latíssimo", "Upper back", "Deltóide", "Peito", "Tríceps", "Bíceps", "Abdômen"];
+const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Panturrilha", "Latíssimo", "Upper back", "Deltóide", "Deltóide lateral", "Deltóide anterior", "Peito", "Tríceps", "Bíceps", "Abdômen"];
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
 function getYoutubeId(url: string) {
