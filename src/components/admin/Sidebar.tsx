@@ -8,6 +8,7 @@ const navItems = [
   { label: "Alunos", href: "/admin/alunos", icon: AlunosIcon },
   { label: "Fichas de Dieta", href: "/admin/dietas", icon: DietaIcon },
   { label: "Fichas de Treino", href: "/admin/treinos", icon: TreinoIcon },
+  { label: "Exercícios", href: "/admin/exercicios", icon: ExercicioIcon },
   { label: "Configurações", href: "/admin/configuracoes", icon: ConfigIcon },
   { label: "Notificações", href: "/admin/notificacoes", icon: NotifIcon },
 ];
@@ -103,6 +104,14 @@ function NotifIcon({ active }: { active: boolean }) {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={active ? "text-white" : "text-sidebar-text/60"}>
       <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}
+
+function ExercicioIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={active ? "text-white" : "text-sidebar-text/60"}>
+      <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z" />
     </svg>
   );
 }
