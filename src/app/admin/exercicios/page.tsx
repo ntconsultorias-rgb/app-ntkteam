@@ -9,6 +9,7 @@ type Exercicio = {
   categoria: string;
   imagem: string | null;
   youtube: string;
+  video?: string | null;
   favorito: boolean;
   tipo: "app" | "meu";
 };
@@ -122,9 +123,74 @@ const exerciciosIniciais: Exercicio[] = [
   { id: 116, nome: "Abdominal canivete",             grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
   { id: 117, nome: "Russian twist",                  grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
   { id: 118, nome: "Rollout com rodinha",            grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 119, nome: "Dead bug",                       grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 120, nome: "Prancha lateral",                grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 121, nome: "Hollow body",                    grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 122, nome: "Elevação de pernas suspenso",    grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Adutor
+  { id: 130, nome: "Cadeira adutora",                grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 131, nome: "Adutor na polia em pé",          grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 132, nome: "Adutor deitado com elástico",    grupoMuscular: "Adutor",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 133, nome: "Adutor unilateral na máquina",   grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 134, nome: "Passada lateral (slide)",        grupoMuscular: "Adutor",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Lombar
+  { id: 140, nome: "Hiperextensão na máquina",       grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 141, nome: "Superman no solo",               grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 142, nome: "Bom dia com barra",              grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 143, nome: "Back extension no banco",        grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 144, nome: "Deadlift convencional",          grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 145, nome: "Bird dog",                       grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 146, nome: "Prancha com extensão de braço",  grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Antebraço
+  { id: 150, nome: "Rosca punho com barra",          grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 151, nome: "Rosca punho inversa",            grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 152, nome: "Farmer walk",                    grupoMuscular: "Antebraço",          categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 153, nome: "Pronação e supinação c/ halter", grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 154, nome: "Squeeze de preensão",            grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Cardio
+  { id: 160, nome: "Esteira — corrida",              grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 161, nome: "Esteira — caminhada inclinada",  grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 162, nome: "Bicicleta ergométrica",          grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 163, nome: "Elíptico",                       grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 164, nome: "Corda naval (battle rope)",      grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 165, nome: "Pular corda",                    grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 166, nome: "Remo ergométrico",               grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 167, nome: "Jumping jack",                   grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 168, nome: "Burpee",                         grupoMuscular: "Cardio",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 169, nome: "Mountain climber",               grupoMuscular: "Cardio",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Glúteo máximo — complementares
+  { id: 170, nome: "Donkey kick no cross",           grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 171, nome: "Frog pump",                      grupoMuscular: "Glúteo máximo",      categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 172, nome: "Avanço reverso",                 grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 173, nome: "Step up no banco",               grupoMuscular: "Glúteo máximo",      categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Glúteo médio — complementares
+  { id: 180, nome: "Clam shell com elástico",        grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 181, nome: "Hip hitch",                      grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 182, nome: "Abdução no banco 45°",           grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Posterior de coxa — complementares
+  { id: 190, nome: "Nordic curl",                    grupoMuscular: "Posterior de coxa",  categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 191, nome: "Deadlift unilateral",            grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 192, nome: "Leg curl no cross",              grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Peito — complementares
+  { id: 200, nome: "Supino na máquina",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 201, nome: "Supino declinado com barra",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 202, nome: "Flexão inclinada",               grupoMuscular: "Peito",              categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
+
+  // Deltóide posterior
+  { id: 210, nome: "Pássaro com halter",             grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 211, nome: "Reverse peck deck",              grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
+  { id: 212, nome: "Face pull com corda",            grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
 ];
 
-const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Panturrilha", "Latíssimo", "Upper back", "Deltóide", "Deltóide lateral", "Deltóide anterior", "Peito", "Tríceps", "Bíceps", "Abdômen"];
+const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Adutor", "Panturrilha", "Lombar", "Latíssimo", "Upper back", "Deltóide", "Deltóide lateral", "Deltóide anterior", "Deltóide posterior", "Peito", "Tríceps", "Bíceps", "Antebraço", "Abdômen", "Cardio"];
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
 function getYoutubeId(url: string) {
@@ -142,9 +208,10 @@ export default function ExerciciosPage() {
   const [previewExercicio, setPreviewExercicio] = useState<Exercicio | null>(null);
 
   // Form novo exercício
-  const [form, setForm] = useState({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null as string | null });
+  const [form, setForm] = useState({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null as string | null, video: null as string | null });
   const [salvando, setSalvando] = useState(false);
   const inputImagemRef = useRef<HTMLInputElement>(null);
+  const inputVideoRef  = useRef<HTMLInputElement>(null);
 
   const setForm_ = (campo: string, valor: string | null) => setForm((p) => ({ ...p, [campo]: valor }));
 
@@ -154,6 +221,13 @@ export default function ExerciciosPage() {
     const reader = new FileReader();
     reader.onload = (ev) => setForm_("imagem", ev.target?.result as string);
     reader.readAsDataURL(file);
+  };
+
+  const handleVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setForm_("video", url);
   };
 
   const salvarExercicio = () => {
@@ -168,12 +242,13 @@ export default function ExerciciosPage() {
           categoria: form.categoria,
           imagem: form.imagem,
           youtube: form.youtube,
+          video: form.video,
           favorito: false,
           tipo: "meu",
         },
         ...prev,
       ]);
-      setForm({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null });
+      setForm({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null, video: null });
       setSalvando(false);
       setModalAberto(false);
     }, 600);
@@ -280,12 +355,18 @@ export default function ExerciciosPage() {
                   <img src={ex.imagem} alt={ex.nome} className="w-full h-full object-cover" />
                 ) : ytId ? (
                   <img src={`https://img.youtube.com/vi/${ytId}/mqdefault.jpg`} alt={ex.nome} className="w-full h-full object-cover" />
+                ) : ex.video ? (
+                  <div className="w-full h-full bg-black flex items-center justify-center">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="white" opacity="0.8">
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                  </div>
                 ) : (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
                     <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z" />
                   </svg>
                 )}
-                {ytId && (
+                {(ytId || ex.video) && (
                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
                       <polygon points="5 3 19 12 5 21 5 3" />
@@ -409,6 +490,35 @@ export default function ExerciciosPage() {
               )}
             </div>
 
+            {/* Upload de vídeo local */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Vídeo do exercício (local)</label>
+              <input ref={inputVideoRef} type="file" accept="video/*" onChange={handleVideo} className="hidden" />
+              {form.video ? (
+                <div className="relative rounded-lg overflow-hidden bg-black">
+                  <video src={form.video} controls className="w-full max-h-48 object-contain" />
+                  <button
+                    onClick={() => setForm_("video", null)}
+                    className="absolute top-2 right-2 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center text-white hover:bg-black/80 transition-colors"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => inputVideoRef.current?.click()}
+                  className="w-full h-24 rounded-lg border-2 border-dashed border-border hover:border-primary text-muted hover:text-primary transition-colors flex flex-col items-center justify-center gap-2 text-sm"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+                  </svg>
+                  Clique para fazer upload do vídeo
+                </button>
+              )}
+            </div>
+
             {/* Upload de imagem */}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-muted">Imagem do exercício</label>
@@ -433,7 +543,7 @@ export default function ExerciciosPage() {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
                   </svg>
-                  Clique para fazer upload
+                  Clique para fazer upload da imagem
                 </button>
               )}
             </div>
@@ -462,7 +572,11 @@ export default function ExerciciosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60" onClick={() => setPreviewExercicio(null)} />
           <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md mx-4 overflow-hidden shadow-2xl">
-            {previewExercicio.youtube && getYoutubeId(previewExercicio.youtube) ? (
+            {previewExercicio.video ? (
+              <div className="bg-black">
+                <video src={previewExercicio.video} controls autoPlay className="w-full max-h-72 object-contain" />
+              </div>
+            ) : previewExercicio.youtube && getYoutubeId(previewExercicio.youtube) ? (
               <div className="aspect-video">
                 <iframe
                   src={`https://www.youtube.com/embed/${getYoutubeId(previewExercicio.youtube)}`}

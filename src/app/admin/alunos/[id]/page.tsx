@@ -1,374 +1,423 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
-const aluno = {
-  id: 35373,
-  nome: "Glenda Oliveira Silva",
-  email: "glendaoliveira2401@gmail.com",
-  telefone: "+55 (34) 99125-4692",
-  nascimento: "24/01/2003",
-  idade: 23,
-  genero: "Feminino",
-  altura: null,
-  peso: null,
-  condicionamento: null,
-  nivelAtividade: null,
-  status: "Ativo",
-  ultimaModificacao: "09/04/2026 14:48",
-  ultimoAcesso: "09/04/2026",
-  planoTreino: true,
-  planoDieta: false,
-  vigencia: "18/09/2026",
-  fichasTreino: [{ nome: "Mesociclo 1 Base", atualizacao: "31/03/2026 20:44" }],
-  fichasDieta: [],
+type Aluno = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  data_nascimento: string | null;
+  genero: string | null;
+  altura: number | null;
+  peso: number | null;
+  objetivo: string | null;
+  nivel_condicionamento: string | null;
+  observacoes: string | null;
+  active: boolean;
+  contrato_tipo: string | null;
+  contrato_inicio: string | null;
+  contrato_fim: string | null;
+  contrato_aviso_dias: number | null;
+  plano_treino: boolean;
+  treino_inicio: string | null;
+  treino_fim: string | null;
+  plano_dieta: boolean;
+  dieta_inicio: string | null;
+  dieta_fim: string | null;
 };
 
-const tabs = [
-  "Fotos",
-  "Treinos e progressão",
-  "Adesão à dieta",
-  "Peso corporal e métricas",
-  "Questionários",
-  "Avaliações físicas",
-];
+function calcIdade(dataNasc: string | null): number | null {
+  if (!dataNasc) return null;
+  const nasc = new Date(dataNasc);
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const m = hoje.getMonth() - nasc.getMonth();
+  if (m < 0 || (m === 0 && hoje.getDate() < nasc.getDate())) idade--;
+  return idade;
+}
 
-export default function AlunoDetailPage() {
-  const [activeTab, setActiveTab] = useState("Fotos");
-  const [planoTreino, setPlanoTreino] = useState(aluno.planoTreino);
-  const [planoDieta, setPlanoDieta] = useState(aluno.planoDieta);
-  const [observacoes, setObservacoes] = useState("");
+function calcIMC(altura: number | null, peso: number | null): string | null {
+  if (!altura || !peso) return null;
+  return (peso / ((altura / 100) ** 2)).toFixed(1);
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function diasRestantes(fim: string | null): number | null {
+  if (!fim) return null;
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const f = new Date(fim + "T00:00:00");
+  return Math.round((f.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function contratoPercent(inicio: string | null, fim: string | null): number {
+  if (!inicio || !fim) return 0;
+  const s = new Date(inicio + "T00:00:00").getTime();
+  const e = new Date(fim   + "T00:00:00").getTime();
+  const h = Date.now();
+  return Math.min(100, Math.max(0, Math.round(((h - s) / (e - s)) * 100)));
+}
+
+const avatarColors = ["bg-purple-500", "bg-blue-500", "bg-green-500", "bg-orange-500", "bg-pink-500"];
+
+type Tab = "geral" | "treino" | "dieta" | "historico";
+
+export default function PerfilAlunoPage() {
+  const { id } = useParams<{ id: string }>();
+  const [aluno, setAluno] = useState<Aluno | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [tab, setTab] = useState<Tab>("geral");
+
+  useEffect(() => {
+    async function buscar() {
+      const { data } = await supabase
+        .from("students")
+        .select("*")
+        .eq("id", id)
+        .single();
+      setAluno(data);
+      setCarregando(false);
+    }
+    buscar();
+  }, [id]);
+
+  if (carregando) {
+    return (
+      <div className="flex items-center justify-center h-64 text-muted text-sm">
+        Carregando...
+      </div>
+    );
+  }
+
+  if (!aluno) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64 gap-3">
+        <p className="text-muted text-sm">Aluno não encontrado.</p>
+        <Link href="/admin/alunos" className="text-primary text-sm hover:underline">← Voltar para lista</Link>
+      </div>
+    );
+  }
+
+  const idade   = calcIdade(aluno.data_nascimento);
+  const imc     = calcIMC(aluno.altura, aluno.peso);
+  const avatarCor = avatarColors[aluno.name.charCodeAt(0) % avatarColors.length];
+
+  const diasContrato = diasRestantes(aluno.contrato_fim);
+  const percContrato = contratoPercent(aluno.contrato_inicio, aluno.contrato_fim);
+  const avisoDias    = aluno.contrato_aviso_dias ?? 7;
+
+  const diasTreino   = diasRestantes(aluno.treino_fim);
+  const diasDieta    = diasRestantes(aluno.dieta_fim);
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl">
+    <div className="flex flex-col gap-6">
+
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted">
-        <Link href="/admin/alunos" className="hover:text-primary transition-colors">
-          ← Detalhes de aluno
-        </Link>
+        <Link href="/admin/alunos" className="hover:text-foreground transition-colors">Alunos</Link>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <span className="text-foreground">{aluno.name}</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-purple-500 flex items-center justify-center shrink-0">
-            <span className="text-xl font-bold text-white">G</span>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">{aluno.nome}</h1>
-            <p className="text-sm text-muted">Última modificação em {aluno.ultimaModificacao}</p>
-            <p className="text-sm text-muted">Último acesso ao app em {aluno.ultimoAcesso}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-100 text-green-700 text-sm font-semibold">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-            Ativo
-          </span>
-          <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-surface-light transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
-            Abrir chat
-          </button>
-        </div>
-      </div>
-
-      {/* Informações do aluno */}
       <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-          </svg>
-          <h2 className="font-semibold text-foreground">Informações do aluno</h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Coluna 1 — dados pessoais */}
-          <div className="flex flex-col gap-5">
-            <div>
-              <p className="text-sm font-semibold text-foreground mb-0.5">Nome</p>
-              <p className="text-sm text-muted">{aluno.nome}</p>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            <div className={`w-16 h-16 rounded-2xl ${avatarCor} flex items-center justify-center shrink-0`}>
+              <span className="text-2xl font-bold text-white">{aluno.name.charAt(0)}</span>
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground mb-0.5">E-mail</p>
-              <p className="text-sm text-muted">{aluno.email}</p>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground mb-0.5">Telefone</p>
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-muted">{aluno.telefone}</p>
-                <a href={`https://wa.me/${aluno.telefone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-green-500 hover:text-green-600">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
-                </a>
-                <button className="text-muted hover:text-foreground transition-colors">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
-                </button>
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-xl font-bold text-foreground">{aluno.name}</h1>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                  aluno.active
+                    ? "bg-green-500/15 text-green-400 border-green-500/20"
+                    : "bg-border text-muted border-border"
+                }`}>
+                  {aluno.active ? "Ativo" : "Inativo"}
+                </span>
               </div>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground mb-0.5">Data de nascimento</p>
-              <p className="text-sm text-muted">{aluno.nascimento}</p>
-            </div>
-          </div>
-
-          {/* Coluna 2 — planos */}
-          <div className="flex flex-col gap-4">
-            <p className="text-sm font-semibold text-foreground">Planos ativos</p>
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setPlanoTreino(!planoTreino)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${planoTreino ? "bg-primary" : "bg-border"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${planoTreino ? "translate-x-5" : ""}`} />
-                </button>
-                <span className="text-sm text-foreground">Treino</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setPlanoDieta(!planoDieta)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${planoDieta ? "bg-primary" : "bg-border"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${planoDieta ? "translate-x-5" : ""}`} />
-                </button>
-                <span className="text-sm text-foreground">Dieta</span>
+              <div className="flex items-center gap-4 mt-1 flex-wrap">
+                {aluno.email && <span className="text-sm text-muted">{aluno.email}</span>}
+                {aluno.phone && (
+                  <a
+                    href={`https://wa.me/${aluno.phone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 text-sm text-green-400 hover:text-green-300 transition-colors"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                    </svg>
+                    {aluno.phone}
+                  </a>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Coluna 3 — vigência */}
-          <div className="flex flex-col gap-4">
-            <p className="text-sm font-semibold text-foreground">Vigência do plano</p>
-            <div className="relative">
-              <input
-                type="text"
-                defaultValue={aluno.vigencia}
-                className="w-full h-10 px-3 pr-10 rounded-lg border border-border bg-surface text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-              />
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
-                <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin/notificacoes/nova"
+              className="flex items-center gap-2 h-9 px-4 rounded-lg border border-border text-sm text-muted hover:bg-surface-light hover:text-foreground transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
               </svg>
-            </div>
+              Notificar
+            </Link>
+            <Link
+              href={`/admin/alunos/${aluno.id}/editar`}
+              className="flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Editar dados
+            </Link>
           </div>
         </div>
-      </div>
 
-      {/* Dados físicos */}
-      <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Altura</p><p className="text-sm text-muted">Não informado cm</p></div>
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Peso</p><p className="text-sm text-muted">Não informado kg</p></div>
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Idade</p><p className="text-sm text-muted">{aluno.idade} anos</p></div>
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Gênero</p><p className="text-sm text-muted">{aluno.genero}</p></div>
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Condicionamento físico</p><p className="text-sm text-muted">Não informado</p></div>
-          <div><p className="text-sm font-semibold text-foreground mb-0.5">Nível de atividade</p><p className="text-sm text-muted">Não informado</p></div>
-        </div>
-      </div>
-
-      {/* Fichas */}
-      <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-            <rect x="2" y="3" width="20" height="18" rx="2" /><path d="M6.5 7h11M6.5 12h11M6.5 17h6" />
-          </svg>
-          <h2 className="font-semibold text-foreground">Fichas</h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Treino */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-foreground">Treino</p>
-              <div className="flex gap-2">
-                <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-surface-light transition-colors">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
-                  PDF
-                </button>
-                <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors">
-                  + Novo treino
-                </button>
-              </div>
+        {/* Dados físicos */}
+        <div className="mt-5 pt-5 border-t border-border grid grid-cols-2 sm:grid-cols-5 gap-4">
+          {[
+            { label: "Idade",    valor: idade   ? `${idade} anos`     : "—" },
+            { label: "Altura",   valor: aluno.altura ? `${aluno.altura} cm` : "—" },
+            { label: "Peso",     valor: aluno.peso   ? `${aluno.peso} kg`   : "—" },
+            { label: "IMC",      valor: imc ?? "—" },
+            { label: "Objetivo", valor: aluno.objetivo ?? "—" },
+          ].map(item => (
+            <div key={item.label} className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted">{item.label}</span>
+              <span className="text-sm font-semibold text-foreground">{item.valor}</span>
             </div>
-            {aluno.fichasTreino.map((f) => (
-              <div key={f.nome} className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-surface-light transition-colors cursor-pointer">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{f.nome}</p>
-                  <p className="text-xs text-muted">Última atualização: {f.atualizacao}</p>
-                </div>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
-              </div>
-            ))}
-          </div>
-
-          {/* Dieta */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-foreground">Dieta</p>
-              <div className="flex gap-2">
-                <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-surface-light transition-colors">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
-                  PDF
-                </button>
-                <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors">
-                  + Nova dieta
-                </button>
-              </div>
-            </div>
-            <p className="text-sm text-muted">Nenhuma ficha de dieta ativa</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Observações pessoais */}
-      <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-          </svg>
-          <h2 className="font-semibold text-foreground">Observações pessoais</h2>
-        </div>
-
-        {/* Toolbar */}
-        <div className="flex items-center gap-1 px-3 py-2 border border-border rounded-t-lg bg-surface-light">
-          <select className="text-xs text-foreground bg-transparent border-none focus:outline-none pr-1">
-            <option>Normal</option>
-            <option>Título</option>
-          </select>
-          <div className="w-px h-4 bg-border mx-1" />
-          {["B", "I", "U", "S"].map((f) => (
-            <button key={f} className={`w-7 h-7 flex items-center justify-center rounded text-sm hover:bg-border transition-colors ${f === "B" ? "font-bold" : f === "I" ? "italic" : f === "U" ? "underline" : "line-through"}`}>{f}</button>
           ))}
-          <div className="w-px h-4 bg-border mx-1" />
-          <button className="w-7 h-7 flex items-center justify-center rounded hover:bg-border transition-colors text-muted">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="9" y1="18" x2="15" y2="18" /><line x1="6" y1="14" x2="18" y2="14" /><line x1="3" y1="10" x2="21" y2="10" /><line x1="3" y1="6" x2="21" y2="6" /></svg>
-          </button>
-        </div>
-        <textarea
-          value={observacoes}
-          onChange={(e) => setObservacoes(e.target.value)}
-          placeholder="Escreva observações sobre o aluno..."
-          className="w-full h-32 px-3 py-3 border border-t-0 border-border rounded-b-lg bg-surface text-sm text-foreground placeholder:text-muted focus:outline-none resize-none"
-        />
-      </div>
-
-      {/* Atualizações */}
-      <div className="bg-surface border border-border rounded-xl p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-              <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-            </svg>
-            <h2 className="font-semibold text-foreground">Atualizações</h2>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-foreground">Atualizações programadas</p>
-          </div>
-          <div className="flex gap-2">
-            <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-surface-light transition-colors">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-              Histórico
-            </button>
-            <button className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors">
-              + Nova Atualização
-            </button>
-          </div>
-        </div>
-
-        {/* Estado vazio */}
-        <div className="flex flex-col items-center justify-center py-10 gap-2">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-border">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-          </svg>
-          <p className="text-sm text-muted">Nenhuma atualização programada</p>
-          <button className="mt-2 inline-flex items-center gap-1.5 px-4 h-9 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors">
-            + Adicionar Atualização
-          </button>
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-border">
-          <p className="text-sm font-semibold text-foreground mb-2">Última data que o aluno foi atualizado pelo profissional</p>
-          <div className="relative max-w-xs">
-            <input
-              type="text"
-              placeholder="Selecione uma data"
-              className="w-full h-10 px-3 pr-10 rounded-lg border border-border bg-surface text-sm text-muted focus:outline-none focus:border-primary transition-colors"
-            />
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
-              <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-          </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="bg-surface border border-border rounded-xl overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-border">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-5 py-4 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px ${
-                activeTab === tab
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted hover:text-foreground"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        <div className="p-6">
-          {activeTab === "Fotos" && (
-            <div className="flex flex-col gap-8">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <p className="font-semibold text-foreground">Atualização de fotos</p>
-                  <button className="inline-flex items-center gap-1.5 px-4 h-9 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors">
-                    + Adicionar fotos
-                  </button>
-                </div>
-                <EmptyState label="Nenhuma atualização de fotos encontrada" />
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <p className="font-semibold text-foreground">Comparação de fotos</p>
-                  <button className="inline-flex items-center gap-1.5 px-4 h-9 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors">
-                    + Adicionar comparação
-                  </button>
-                </div>
-                <EmptyState label="Nenhuma comparação de fotos disponível." />
-              </div>
-            </div>
-          )}
-
-          {activeTab === "Treinos e progressão" && <EmptyState label="Nenhum treino registrado ainda" />}
-          {activeTab === "Adesão à dieta" && <EmptyState label="Nenhuma adesão registrada ainda" />}
-          {activeTab === "Peso corporal e métricas" && <EmptyState label="Nenhuma métrica registrada ainda" />}
-          {activeTab === "Questionários" && <EmptyState label="Nenhum questionário respondido ainda" />}
-          {activeTab === "Avaliações físicas" && <EmptyState label="Nenhuma avaliação registrada ainda" />}
-        </div>
-
-        <div className="px-6 py-4 border-t border-border text-xs text-muted text-center">
-          Copyright © 2026 Team NTK. All rights reserved.
-        </div>
+      <div className="flex border-b border-border">
+        {([
+          { id: "geral",     label: "Visão geral" },
+          { id: "treino",    label: "Treino" },
+          { id: "dieta",     label: "Dieta" },
+          { id: "historico", label: "Histórico" },
+        ] as { id: Tab; label: string }[]).map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`px-5 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+              tab === t.id ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"
+            }`}>
+            {t.label}
+          </button>
+        ))}
       </div>
-    </div>
-  );
-}
 
-function EmptyState({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 gap-2">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-border">
-        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-      </svg>
-      <p className="text-sm text-muted">{label}</p>
+      {/* ── Visão Geral ── */}
+      {tab === "geral" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          {/* Contrato */}
+          <div className="bg-surface border border-border rounded-xl p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wide">Contrato</h2>
+              {aluno.contrato_tipo && <span className="text-xs text-muted">Plano {aluno.contrato_tipo}</span>}
+            </div>
+            {aluno.contrato_inicio || aluno.contrato_fim ? (
+              <>
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">Período</span>
+                    <span className="text-foreground">{formatDate(aluno.contrato_inicio)} → {formatDate(aluno.contrato_fim)}</span>
+                  </div>
+                  {diasContrato !== null && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted">Dias restantes</span>
+                      <span className={`font-semibold ${diasContrato <= avisoDias ? "text-yellow-400" : "text-green-400"}`}>
+                        {diasContrato > 0 ? `${diasContrato} dias` : "Vencido"}
+                      </span>
+                    </div>
+                  )}
+                  {aluno.contrato_inicio && aluno.contrato_fim && (
+                    <div className="mt-1">
+                      <div className="w-full h-2 rounded-full bg-border overflow-hidden">
+                        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percContrato}%` }} />
+                      </div>
+                      <div className="flex justify-between text-xs text-muted mt-1">
+                        <span>{formatDate(aluno.contrato_inicio)}</span>
+                        <span>{percContrato}% concluído</span>
+                        <span>{formatDate(aluno.contrato_fim)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {diasContrato !== null && diasContrato <= avisoDias && diasContrato >= 0 && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-xs text-yellow-400">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    Vence em {diasContrato} dias — considere renovar
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-muted">Nenhum contrato registrado.</p>
+            )}
+          </div>
+
+          {/* Ficha de Treino */}
+          <div className="bg-surface border border-border rounded-xl p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wide">Ficha de treino</h2>
+              <button onClick={() => setTab("treino")} className="text-xs text-primary hover:underline">Ver ficha</button>
+            </div>
+            {aluno.plano_treino && aluno.treino_inicio ? (
+              <>
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">Período</span>
+                    <span className="text-foreground">{formatDate(aluno.treino_inicio)} → {formatDate(aluno.treino_fim)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">Status</span>
+                    <span className={`font-semibold ${diasTreino !== null && diasTreino < 0 ? "text-red-400" : "text-green-400"}`}>
+                      {diasTreino !== null && diasTreino < 0
+                        ? `Vencida (há ${Math.abs(diasTreino)} dias)`
+                        : "Vigente"}
+                    </span>
+                  </div>
+                </div>
+                {diasTreino !== null && diasTreino < 0 && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    Ficha vencida — prescrever nova ficha de treino
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-muted">Nenhuma ficha de treino prescrita.</p>
+            )}
+            <Link
+              href="/admin/treinos"
+              className="flex items-center justify-center gap-2 h-9 rounded-lg border border-dashed border-border text-sm text-muted hover:border-primary hover:text-primary transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Prescrever nova ficha
+            </Link>
+          </div>
+
+          {/* Ficha de Dieta */}
+          <div className="bg-surface border border-border rounded-xl p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wide">Ficha de dieta</h2>
+              <button onClick={() => setTab("dieta")} className="text-xs text-primary hover:underline">Ver ficha</button>
+            </div>
+            {aluno.plano_dieta && aluno.dieta_inicio ? (
+              <>
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">Período</span>
+                    <span className="text-foreground">{formatDate(aluno.dieta_inicio)} → {formatDate(aluno.dieta_fim)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted">Status</span>
+                    <span className={`font-semibold ${diasDieta !== null && diasDieta < 0 ? "text-red-400" : "text-green-400"}`}>
+                      {diasDieta !== null && diasDieta < 0
+                        ? `Vencida (há ${Math.abs(diasDieta)} dias)`
+                        : "Vigente"}
+                    </span>
+                  </div>
+                </div>
+                {diasDieta !== null && diasDieta < 0 && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    Dieta vencida — prescrever nova ficha
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-muted">Nenhuma dieta prescrita.</p>
+            )}
+            <Link
+              href="/admin/dietas"
+              className="flex items-center justify-center gap-2 h-9 rounded-lg border border-dashed border-border text-sm text-muted hover:border-primary hover:text-primary transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Prescrever nova dieta
+            </Link>
+          </div>
+
+          {/* Observações */}
+          <div className="bg-surface border border-border rounded-xl p-5 flex flex-col gap-3">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wide">Observações</h2>
+            <p className="text-sm text-muted leading-relaxed">
+              {aluno.observacoes || "Nenhuma observação registrada."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Treino ── */}
+      {tab === "treino" && (
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center gap-3 text-center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+            <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+          </svg>
+          <p className="text-sm font-medium text-foreground">Nenhuma ficha de treino prescrita</p>
+          <p className="text-xs text-muted">Crie uma ficha de treino na seção Treinos e vincule a este aluno.</p>
+          <Link href="/admin/treinos" className="mt-2 h-9 px-5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Ir para Treinos
+          </Link>
+        </div>
+      )}
+
+      {/* ── Dieta ── */}
+      {tab === "dieta" && (
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center gap-3 text-center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <p className="text-sm font-medium text-foreground">Nenhuma dieta prescrita</p>
+          <p className="text-xs text-muted">Crie uma dieta na seção Dietas e vincule a este aluno.</p>
+          <Link href="/admin/dietas" className="mt-2 h-9 px-5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Ir para Dietas
+          </Link>
+        </div>
+      )}
+
+      {/* ── Histórico ── */}
+      {tab === "historico" && (
+        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center gap-3 text-center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <p className="text-sm font-medium text-foreground">Nenhum treino registrado ainda</p>
+          <p className="text-xs text-muted">O histórico aparece quando o aluno começar a registrar treinos pelo app.</p>
+        </div>
+      )}
+
     </div>
   );
 }
