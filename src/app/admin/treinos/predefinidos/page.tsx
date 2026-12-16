@@ -110,11 +110,13 @@ export default function TreinosPredefinidos() {
     }
 
     // 2. Copia os dias do template
-    const { data: dias } = await supabase
+    const { data: dias, error: errDias } = await supabase
       .from("workout_days")
       .select("id, name, order_index")
       .eq("plan_id", templateAlvo.id)
       .order("order_index");
+
+    console.log("[import] dias do template:", dias, "erro:", errDias);
 
     for (const dia of (dias ?? [])) {
       const { data: novoDia } = await supabase
@@ -125,14 +127,16 @@ export default function TreinosPredefinidos() {
       if (!novoDia) continue;
 
       // 3. Copia os exercícios de cada dia
-      const { data: exs } = await supabase
+      const { data: exs, error: errExs } = await supabase
         .from("workout_day_exercises")
         .select("*")
         .eq("workout_day_id", dia.id)
         .order("order_index");
 
+      console.log(`[import] dia "${dia.name}" exercícios:`, exs, "erro:", errExs);
+
       if (exs && exs.length > 0) {
-        await supabase.from("workout_day_exercises").insert(
+        const { error: errInsert } = await supabase.from("workout_day_exercises").insert(
           exs.map(ex => ({
             workout_day_id: novoDia.id,
             exercise_name:  ex.exercise_name,
@@ -149,6 +153,7 @@ export default function TreinosPredefinidos() {
             order_index:    ex.order_index,
           }))
         );
+        console.log(`[import] insert exercícios dia "${dia.name}":`, errInsert ?? "OK");
       }
     }
 
