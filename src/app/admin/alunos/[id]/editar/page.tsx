@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 const PLANOS_CONTRATO = [
@@ -62,61 +62,61 @@ function Campo({ label, children, className }: { label: string; children: React.
 export default function EditarAlunoPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
   const [form, setForm] = useState({
     nome: "", email: "", whatsapp: "", dataNascimento: "", genero: "",
     altura: "", peso: "", objetivo: "", nivelCondicionamento: "",
+    ativo: true,
     tipoContrato: "", contratoInicio: "", contratoFim: "", avisoDias: "7",
-    planoTreino: true,  fichatreinoInicio: "", fichatreinoVigencia: "", fichatreinoFim: "",
+    planoTreino: false, fichatreinoInicio: "", fichatreinoVigencia: "", fichatreinoFim: "",
     planoDieta: false, fichadietaInicio: "", fichadietaVigencia: "", fichadietaFim: "",
     observacoes: "",
   });
 
+  const set = (campo: string, valor: string | boolean) =>
+    setForm(prev => ({ ...prev, [campo]: valor }));
+
   useEffect(() => {
     async function carregar() {
       const { data } = await supabase.from("students").select("*").eq("id", id).single();
-      if (data) {
-        setForm({
-          nome:                 data.name ?? "",
-          email:                data.email ?? "",
-          whatsapp:             data.phone ?? "",
-          dataNascimento:       data.data_nascimento ?? "",
-          genero:               data.genero ?? "",
-          altura:               data.altura?.toString() ?? "",
-          peso:                 data.peso?.toString() ?? "",
-          objetivo:             data.objetivo ?? "",
-          nivelCondicionamento: data.nivel_condicionamento ?? "",
-          tipoContrato:         data.contrato_tipo ?? "",
-          contratoInicio:       data.contrato_inicio ?? "",
-          contratoFim:          data.contrato_fim ?? "",
-          avisoDias:            data.contrato_aviso_dias?.toString() ?? "7",
-          planoTreino:          data.plano_treino ?? true,
-          fichatreinoInicio:    data.treino_inicio ?? "",
-          fichatreinoVigencia:  data.treino_vigencia ?? "",
-          fichatreinoFim:       data.treino_fim ?? "",
-          planoDieta:           data.plano_dieta ?? false,
-          fichadietaInicio:     data.dieta_inicio ?? "",
-          fichadietaVigencia:   data.dieta_vigencia ?? "",
-          fichadietaFim:        data.dieta_fim ?? "",
-          observacoes:          data.observacoes ?? "",
-        });
-      }
+      if (!data) { setCarregando(false); return; }
+      setForm({
+        nome:                  data.name ?? "",
+        email:                 data.email ?? "",
+        whatsapp:              data.phone ?? "",
+        dataNascimento:        data.data_nascimento ?? "",
+        genero:                data.genero ?? "",
+        altura:                data.altura ? String(data.altura) : "",
+        peso:                  data.peso   ? String(data.peso)   : "",
+        objetivo:              data.objetivo ?? "",
+        nivelCondicionamento:  data.nivel_condicionamento ?? "",
+        ativo:                 data.active ?? true,
+        tipoContrato:          data.contrato_tipo ?? "",
+        contratoInicio:        data.contrato_inicio ?? "",
+        contratoFim:           data.contrato_fim ?? "",
+        avisoDias:             data.contrato_aviso_dias ? String(data.contrato_aviso_dias) : "7",
+        planoTreino:           data.plano_treino ?? false,
+        fichatreinoInicio:     data.treino_inicio ?? "",
+        fichatreinoVigencia:   data.treino_vigencia ?? "",
+        fichatreinoFim:        data.treino_fim ?? "",
+        planoDieta:            data.plano_dieta ?? false,
+        fichadietaInicio:      data.dieta_inicio ?? "",
+        fichadietaVigencia:    data.dieta_vigencia ?? "",
+        fichadietaFim:         data.dieta_fim ?? "",
+        observacoes:           data.observacoes ?? "",
+      });
       setCarregando(false);
     }
     carregar();
   }, [id]);
 
-  const set = (campo: string, valor: string | boolean) =>
-    setForm(prev => ({ ...prev, [campo]: valor }));
-
-  const selecionarContrato = (pid: string) => {
-    const p = PLANOS_CONTRATO.find(x => x.id === pid);
+  const selecionarContrato = (cid: string) => {
+    const p = PLANOS_CONTRATO.find(x => x.id === cid);
     setForm(prev => ({
       ...prev,
-      tipoContrato: pid,
+      tipoContrato: cid,
       contratoFim: p && prev.contratoInicio ? addMeses(prev.contratoInicio, p.meses) : prev.contratoFim,
     }));
   };
@@ -171,28 +171,29 @@ export default function EditarAlunoPage() {
     setSalvando(true);
 
     const { error } = await supabase.from("students").update({
-      name:                    form.nome,
-      email:                   form.email || null,
-      phone:                   form.whatsapp || null,
-      data_nascimento:         form.dataNascimento || null,
-      genero:                  form.genero || null,
-      altura:                  form.altura ? parseFloat(form.altura) : null,
-      peso:                    form.peso   ? parseFloat(form.peso)   : null,
-      objetivo:                form.objetivo || null,
-      nivel_condicionamento:   form.nivelCondicionamento || null,
-      observacoes:             form.observacoes || null,
-      contrato_tipo:           form.tipoContrato || null,
-      contrato_inicio:         form.contratoInicio || null,
-      contrato_fim:            form.contratoFim || null,
-      contrato_aviso_dias:     parseInt(form.avisoDias) || 7,
-      plano_treino:            form.planoTreino,
-      treino_inicio:           form.fichatreinoInicio || null,
-      treino_fim:              form.fichatreinoFim || null,
-      treino_vigencia:         form.fichatreinoVigencia || null,
-      plano_dieta:             form.planoDieta,
-      dieta_inicio:            form.fichadietaInicio || null,
-      dieta_fim:               form.fichadietaFim || null,
-      dieta_vigencia:          form.fichadietaVigencia || null,
+      name:                  form.nome,
+      email:                 form.email || null,
+      phone:                 form.whatsapp || null,
+      data_nascimento:       form.dataNascimento || null,
+      genero:                form.genero || null,
+      altura:                form.altura ? parseFloat(form.altura) : null,
+      peso:                  form.peso   ? parseFloat(form.peso)   : null,
+      objetivo:              form.objetivo || null,
+      nivel_condicionamento: form.nivelCondicionamento || null,
+      observacoes:           form.observacoes || null,
+      active:                form.ativo,
+      contrato_tipo:         form.tipoContrato || null,
+      contrato_inicio:       form.contratoInicio || null,
+      contrato_fim:          form.contratoFim || null,
+      contrato_aviso_dias:   parseInt(form.avisoDias) || 7,
+      plano_treino:          form.planoTreino,
+      treino_inicio:         form.fichatreinoInicio || null,
+      treino_fim:            form.fichatreinoFim || null,
+      treino_vigencia:       form.fichatreinoVigencia || null,
+      plano_dieta:           form.planoDieta,
+      dieta_inicio:          form.fichadietaInicio || null,
+      dieta_fim:             form.fichadietaFim || null,
+      dieta_vigencia:        form.fichadietaVigencia || null,
     }).eq("id", id);
 
     setSalvando(false);
@@ -206,34 +207,50 @@ export default function EditarAlunoPage() {
   };
 
   if (carregando) {
-    return (
-      <div className="flex items-center justify-center h-64 text-muted text-sm">Carregando...</div>
-    );
+    return <div className="flex items-center justify-center h-64 text-muted text-sm">Carregando...</div>;
   }
 
   return (
     <div className="flex flex-col gap-6 max-w-2xl">
+      {/* Header */}
       <div className="flex items-center gap-3">
         <Link href={`/admin/alunos/${id}`} className="text-muted hover:text-foreground transition-colors">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
         </Link>
-        <h1 className="text-2xl font-bold text-foreground">Editar aluno</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Editar aluno</h1>
+          <p className="text-sm text-muted mt-0.5">{form.nome}</p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
 
+        {/* ── Status ── */}
+        <Section titulo="Status">
+          <label className="flex items-center gap-3 cursor-pointer w-fit">
+            <button type="button" onClick={() => set("ativo", !form.ativo)}
+              className={`relative w-11 h-6 rounded-full transition-colors ${form.ativo ? "bg-primary" : "bg-border"}`}>
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.ativo ? "translate-x-5" : ""}`}/>
+            </button>
+            <span className="text-sm text-foreground font-medium">
+              Aluno <span className={form.ativo ? "text-green-400" : "text-muted"}>{form.ativo ? "ativo" : "inativo"}</span>
+            </span>
+          </label>
+        </Section>
+
+        {/* ── Dados pessoais ── */}
         <Section titulo="Dados pessoais">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Campo label="Nome completo *">
               <input type="text" value={form.nome} onChange={e => set("nome", e.target.value)} required className={inputClass}/>
             </Campo>
             <Campo label="E-mail">
-              <input type="email" value={form.email} onChange={e => set("email", e.target.value)} className={inputClass}/>
+              <input type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="aluno@email.com" className={inputClass}/>
             </Campo>
             <Campo label="WhatsApp">
-              <input type="tel" value={form.whatsapp} onChange={e => set("whatsapp", e.target.value)} className={inputClass}/>
+              <input type="tel" value={form.whatsapp} onChange={e => set("whatsapp", e.target.value)} placeholder="+55 34 99999-9999" className={inputClass}/>
             </Campo>
             <Campo label="Data de nascimento">
               <input type="date" value={form.dataNascimento} onChange={e => set("dataNascimento", e.target.value)} className={inputClass}/>
@@ -248,6 +265,7 @@ export default function EditarAlunoPage() {
           </div>
         </Section>
 
+        {/* ── Dados físicos ── */}
         <Section titulo="Dados físicos">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Campo label="Altura (cm)">
@@ -282,6 +300,7 @@ export default function EditarAlunoPage() {
           </div>
         </Section>
 
+        {/* ── Contrato ── */}
         <Section titulo="Contrato">
           <p className="text-xs text-muted -mt-1">Plano de pagamento e vencimento da assinatura</p>
           <div className="flex flex-col gap-4">
@@ -298,14 +317,21 @@ export default function EditarAlunoPage() {
                 </button>
               ))}
             </div>
+
             <div className="grid grid-cols-2 gap-4">
               <Campo label="Início do contrato">
                 <input type="date" value={form.contratoInicio} onChange={e => aoAlterarContratoInicio(e.target.value)} className={inputClass}/>
               </Campo>
               <Campo label="Vencimento do contrato">
-                <input type="date" value={form.contratoFim} onChange={e => set("contratoFim", e.target.value)} className={inputClass}/>
+                <div className="relative">
+                  <input type="date" value={form.contratoFim} onChange={e => set("contratoFim", e.target.value)} className={inputClass}/>
+                  {form.tipoContrato && form.contratoFim && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-primary font-bold pointer-events-none">Auto</span>
+                  )}
+                </div>
               </Campo>
             </div>
+
             <div className="flex flex-col gap-2">
               <span className="text-xs font-medium text-muted">Aviso de renovação</span>
               <div className="flex items-center gap-2 flex-wrap">
@@ -319,6 +345,7 @@ export default function EditarAlunoPage() {
                 ))}
               </div>
             </div>
+
             {form.tipoContrato && form.contratoInicio && form.contratoFim && (
               <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/5 border border-primary/20 text-sm">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0">
@@ -332,7 +359,9 @@ export default function EditarAlunoPage() {
           </div>
         </Section>
 
+        {/* ── Ficha de Treino ── */}
         <Section titulo="Ficha de treino">
+          <p className="text-xs text-muted -mt-1">Período de validade da prescrição — independente do contrato</p>
           <div className="flex flex-col gap-4">
             <label className="flex items-center gap-3 cursor-pointer w-fit">
               <button type="button" onClick={() => set("planoTreino", !form.planoTreino)}
@@ -341,6 +370,7 @@ export default function EditarAlunoPage() {
               </button>
               <span className="text-sm text-foreground font-medium">Incluir ficha de treino</span>
             </label>
+
             {form.planoTreino && (
               <>
                 <div className="flex flex-col gap-2">
@@ -356,20 +386,39 @@ export default function EditarAlunoPage() {
                     ))}
                   </div>
                 </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <Campo label="Início da ficha">
                     <input type="date" value={form.fichatreinoInicio} onChange={e => aoAlterarTreinoInicio(e.target.value)} className={inputClass}/>
                   </Campo>
                   <Campo label="Próxima atualização">
-                    <input type="date" value={form.fichatreinoFim} onChange={e => set("fichatreinoFim", e.target.value)} className={inputClass}/>
+                    <div className="relative">
+                      <input type="date" value={form.fichatreinoFim} onChange={e => set("fichatreinoFim", e.target.value)} className={inputClass}/>
+                      {form.fichatreinoVigencia && form.fichatreinoFim && (
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-primary font-bold pointer-events-none">Auto</span>
+                      )}
+                    </div>
                   </Campo>
                 </div>
+
+                {form.fichatreinoInicio && form.fichatreinoFim && (
+                  <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-500/5 border border-blue-500/20 text-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                      <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+                    </svg>
+                    <span className="text-foreground">
+                      Ficha válida de <strong>{formatDate(form.fichatreinoInicio)}</strong> até <strong>{formatDate(form.fichatreinoFim)}</strong>
+                    </span>
+                  </div>
+                )}
               </>
             )}
           </div>
         </Section>
 
+        {/* ── Ficha de Dieta ── */}
         <Section titulo="Ficha de dieta">
+          <p className="text-xs text-muted -mt-1">Período de validade da prescrição alimentar — independente do contrato</p>
           <div className="flex flex-col gap-4">
             <label className="flex items-center gap-3 cursor-pointer w-fit">
               <button type="button" onClick={() => set("planoDieta", !form.planoDieta)}
@@ -378,6 +427,7 @@ export default function EditarAlunoPage() {
               </button>
               <span className="text-sm text-foreground font-medium">Incluir ficha de dieta</span>
             </label>
+
             {form.planoDieta && (
               <>
                 <div className="flex flex-col gap-2">
@@ -393,25 +443,44 @@ export default function EditarAlunoPage() {
                     ))}
                   </div>
                 </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <Campo label="Início da ficha">
                     <input type="date" value={form.fichadietaInicio} onChange={e => aoAlterarDietaInicio(e.target.value)} className={inputClass}/>
                   </Campo>
                   <Campo label="Próxima atualização">
-                    <input type="date" value={form.fichadietaFim} onChange={e => set("fichadietaFim", e.target.value)} className={inputClass}/>
+                    <div className="relative">
+                      <input type="date" value={form.fichadietaFim} onChange={e => set("fichadietaFim", e.target.value)} className={inputClass}/>
+                      {form.fichadietaVigencia && form.fichadietaFim && (
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-primary font-bold pointer-events-none">Auto</span>
+                      )}
+                    </div>
                   </Campo>
                 </div>
+
+                {form.fichadietaInicio && form.fichadietaFim && (
+                  <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-green-500/5 border border-green-500/20 text-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span className="text-foreground">
+                      Dieta válida de <strong>{formatDate(form.fichadietaInicio)}</strong> até <strong>{formatDate(form.fichadietaFim)}</strong>
+                    </span>
+                  </div>
+                )}
               </>
             )}
           </div>
         </Section>
 
+        {/* ── Observações ── */}
         <Section titulo="Observações">
           <textarea value={form.observacoes} onChange={e => set("observacoes", e.target.value)}
             placeholder="Lesões, restrições, histórico relevante..." rows={3}
             className="w-full px-3 py-2.5 rounded-lg border border-border bg-surface-light text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors resize-none"/>
         </Section>
 
+        {/* ── Botões ── */}
         <div className="flex items-center gap-3 pt-2">
           <Link href={`/admin/alunos/${id}`} className="h-11 px-6 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors flex items-center">
             Cancelar

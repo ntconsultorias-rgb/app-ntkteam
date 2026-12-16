@@ -70,6 +70,7 @@ function contratoPercent(inicio: string | null, fim: string | null): number {
 const avatarColors = ["bg-purple-500", "bg-blue-500", "bg-green-500", "bg-orange-500", "bg-pink-500"];
 
 type Tab = "geral" | "treino" | "dieta" | "historico";
+type Log = { id: string; exercise_name: string; logged_at: string; weight_kg: number; reps_done: string; sets_done: number };
 
 export default function PerfilAlunoPage() {
   const { id } = useParams<{ id: string }>();
@@ -77,18 +78,143 @@ export default function PerfilAlunoPage() {
   const [carregando, setCarregando] = useState(true);
   const [tab, setTab] = useState<Tab>("geral");
 
+  // Treinos do aluno
+  type PlanoTreino = { id: string; name: string; active: boolean };
+  const [planosTreino, setPlanosTreino] = useState<PlanoTreino[]>([]);
+  const [loadingTreinos, setLoadingTreinos] = useState(false);
+
+  // Histórico / cargas
+  const [logs, setLogs] = useState<Log[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [viewMode, setViewMode] = useState<"grafico" | "planilha">("grafico");
+  const [modalLancar, setModalLancar] = useState(false);
+  const [buscaEx, setBuscaEx] = useState("");
+  const [salvandoLog, setSalvandoLog] = useState(false);
+  const [formLog, setFormLog] = useState({
+    exercise_name: "",
+    logged_at: new Date().toISOString().split("T")[0],
+    weight_kg: "",
+    reps_done: "10",
+    sets_done: "3",
+  });
+
   useEffect(() => {
     async function buscar() {
-      const { data } = await supabase
-        .from("students")
-        .select("*")
-        .eq("id", id)
-        .single();
+      const { data } = await supabase.from("students").select("*").eq("id", id).single();
       setAluno(data);
       setCarregando(false);
     }
     buscar();
   }, [id]);
+
+  useEffect(() => {
+    if (tab === "treino") fetchPlanosTreino();
+    if (tab === "historico") fetchLogs();
+  }, [tab]);
+
+  async function fetchPlanosTreino() {
+    setLoadingTreinos(true);
+    const { data } = await supabase
+      .from("workout_plans")
+      .select("id, name, active")
+      .eq("student_id", id)
+      .order("created_at", { ascending: false });
+    setPlanosTreino(data ?? []);
+    setLoadingTreinos(false);
+  }
+
+  async function fetchLogs() {
+    setLoadingLogs(true);
+    const { data } = await supabase
+      .from("workout_logs")
+      .select("id, exercise_name, logged_at, weight_kg, reps_done, sets_done")
+      .eq("student_id", id)
+      .not("exercise_name", "is", null)
+      .order("logged_at", { ascending: true });
+    setLogs(data ?? []);
+    setLoadingLogs(false);
+  }
+
+  async function salvarLog() {
+    if (!formLog.exercise_name || !formLog.weight_kg) return;
+    setSalvandoLog(true);
+    await supabase.from("workout_logs").insert({
+      student_id: id,
+      exercise_name: formLog.exercise_name,
+      logged_at: formLog.logged_at,
+      weight_kg: parseFloat(formLog.weight_kg),
+      reps_done: formLog.reps_done,
+      sets_done: parseInt(formLog.sets_done),
+    });
+    setSalvandoLog(false);
+    setModalLancar(false);
+    setBuscaEx("");
+    setFormLog({ exercise_name: "", logged_at: new Date().toISOString().split("T")[0], weight_kg: "", reps_done: "10", sets_done: "3" });
+    fetchLogs();
+  }
+
+  // Agrupa logs por exercício
+  function groupByExercise(logs: Log[]): Record<string, Log[]> {
+    return logs.reduce<Record<string, Log[]>>((acc, l) => {
+      const k = l.exercise_name ?? "";
+      if (!acc[k]) acc[k] = [];
+      acc[k].push(l);
+      return acc;
+    }, {});
+  }
+
+  // Gráfico SVG simples
+  function MiniChart({ data }: { data: Log[] }) {
+    if (data.length < 2) {
+      const single = data[0];
+      return (
+        <div className="flex items-center justify-center h-24 text-muted text-xs">
+          {single ? `${single.weight_kg} kg em ${formatDate(single.logged_at)}` : "Sem dados"}
+        </div>
+      );
+    }
+    const W = 480, H = 120, PL = 48, PR = 16, PT = 12, PB = 32;
+    const cW = W - PL - PR, cH = H - PT - PB;
+    const weights = data.map(d => Number(d.weight_kg));
+    const minW = Math.min(...weights), maxW = Math.max(...weights);
+    const range = maxW - minW || 1;
+    const pts = data.map((d, i) => {
+      const x = PL + (i / (data.length - 1)) * cW;
+      const y = PT + (1 - (Number(d.weight_kg) - minW) / range) * cH;
+      return { x, y, d };
+    });
+    const polyline = pts.map(p => `${p.x},${p.y}`).join(" ");
+    // ticks y
+    const yTicks = [minW, Math.round((minW + maxW) / 2), maxW];
+    // ticks x (mostrar só 4 datas no máximo)
+    const step = Math.max(1, Math.floor(data.length / 4));
+    const xLabels = data.filter((_, i) => i % step === 0 || i === data.length - 1);
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-28">
+        {/* grid */}
+        {yTicks.map(v => {
+          const y = PT + (1 - (v - minW) / range) * cH;
+          return <g key={v}>
+            <line x1={PL} y1={y} x2={W - PR} y2={y} stroke="currentColor" strokeOpacity={0.1} strokeWidth={1} className="text-muted"/>
+            <text x={PL - 4} y={y + 4} textAnchor="end" fontSize={10} fill="currentColor" className="text-muted" opacity={0.6}>{v}kg</text>
+          </g>;
+        })}
+        {/* linha */}
+        <polyline points={polyline} fill="none" stroke="currentColor" strokeWidth={2} className="text-primary" strokeLinejoin="round" strokeLinecap="round"/>
+        {/* pontos */}
+        {pts.map((p, i) => (
+          <circle key={i} cx={p.x} cy={p.y} r={3} fill="currentColor" className="text-primary"/>
+        ))}
+        {/* labels x */}
+        {xLabels.map((d, i) => {
+          const idx = data.indexOf(d);
+          const x = PL + (idx / (data.length - 1)) * cW;
+          const [y2, m2, d2] = d.logged_at.split("-");
+          return <text key={i} x={x} y={H - 4} textAnchor="middle" fontSize={9} fill="currentColor" opacity={0.5}>{d2}/{m2}</text>;
+        })}
+      </svg>
+    );
+  }
 
   if (carregando) {
     return (
@@ -375,18 +501,58 @@ export default function PerfilAlunoPage() {
 
       {/* ── Treino ── */}
       {tab === "treino" && (
-        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center gap-3 text-center">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
-            <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
-          </svg>
-          <p className="text-sm font-medium text-foreground">Nenhuma ficha de treino prescrita</p>
-          <p className="text-xs text-muted">Crie uma ficha de treino na seção Treinos e vincule a este aluno.</p>
-          <Link href="/admin/treinos" className="mt-2 h-9 px-5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors flex items-center gap-2">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            Ir para Treinos
-          </Link>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wide">Fichas de treino</h2>
+            <Link
+              href="/admin/treinos"
+              className="flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Nova ficha
+            </Link>
+          </div>
+
+          {loadingTreinos ? (
+            <div className="flex items-center justify-center h-24 text-muted text-sm">Carregando...</div>
+          ) : planosTreino.length === 0 ? (
+            <div className="bg-surface border border-border rounded-xl p-10 flex flex-col items-center gap-3 text-center">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+                <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+              </svg>
+              <p className="text-sm font-medium text-foreground">Nenhuma ficha prescrita</p>
+              <p className="text-xs text-muted">Crie uma ficha de treino e vincule a este aluno.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {planosTreino.map(plano => (
+                <Link
+                  key={plano.id}
+                  href={`/admin/treinos/${plano.id}`}
+                  className="bg-surface border border-border rounded-xl px-5 py-4 flex items-center justify-between hover:border-primary/50 hover:bg-surface-light transition-colors group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
+                        <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{plano.name}</p>
+                      <span className={`text-xs font-medium ${plano.active ? "text-green-400" : "text-muted"}`}>
+                        {plano.active ? "Ativa" : "Inativa"}
+                      </span>
+                    </div>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted group-hover:text-primary transition-colors">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -409,12 +575,257 @@ export default function PerfilAlunoPage() {
 
       {/* ── Histórico ── */}
       {tab === "historico" && (
-        <div className="bg-surface border border-border rounded-xl p-8 flex flex-col items-center gap-3 text-center">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
-          <p className="text-sm font-medium text-foreground">Nenhum treino registrado ainda</p>
-          <p className="text-xs text-muted">O histórico aparece quando o aluno começar a registrar treinos pelo app.</p>
+        <div className="flex flex-col gap-5">
+
+          {/* Header do histórico */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-1 p-1 bg-surface border border-border rounded-lg">
+              <button
+                onClick={() => setViewMode("grafico")}
+                className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === "grafico" ? "bg-primary text-white" : "text-muted hover:text-foreground"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                Gráfico
+              </button>
+              <button
+                onClick={() => setViewMode("planilha")}
+                className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === "planilha" ? "bg-primary text-white" : "text-muted hover:text-foreground"
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+                </svg>
+                Planilha
+              </button>
+            </div>
+            <button
+              onClick={() => setModalLancar(true)}
+              className="flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Lançar carga
+            </button>
+          </div>
+
+          {loadingLogs ? (
+            <div className="flex items-center justify-center h-32 text-muted text-sm">Carregando histórico...</div>
+          ) : logs.length === 0 ? (
+            <div className="bg-surface border border-border rounded-xl p-10 flex flex-col items-center gap-3 text-center">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              <p className="text-sm font-medium text-foreground">Nenhum registro ainda</p>
+              <p className="text-xs text-muted">Lance a primeira carga para começar a acompanhar a evolução.</p>
+            </div>
+          ) : viewMode === "grafico" ? (
+            /* ── GRÁFICO ── */
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {Object.entries(groupByExercise(logs)).map(([exName, exLogs]) => {
+                const ultimo = exLogs[exLogs.length - 1];
+                const primeiro = exLogs[0];
+                const diff = exLogs.length > 1 ? Number(ultimo.weight_kg) - Number(primeiro.weight_kg) : 0;
+                return (
+                  <div key={exName} className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-semibold text-foreground leading-tight">{exName}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {exLogs.length > 1 && (
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                            diff > 0 ? "text-green-400 bg-green-500/10" : diff < 0 ? "text-red-400 bg-red-500/10" : "text-muted bg-border/50"
+                          }`}>
+                            {diff > 0 ? "+" : ""}{diff.toFixed(1)} kg
+                          </span>
+                        )}
+                        <span className="text-xs text-muted">{exLogs.length} treino{exLogs.length !== 1 ? "s" : ""}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-muted">
+                      <span>Máx: <span className="text-foreground font-semibold">{Math.max(...exLogs.map(l => Number(l.weight_kg)))} kg</span></span>
+                      <span>Último: <span className="text-foreground font-semibold">{ultimo.weight_kg} kg</span></span>
+                    </div>
+                    <MiniChart data={exLogs} />
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* ── PLANILHA ── */
+            (() => {
+              const grouped = groupByExercise(logs);
+              const allDates = [...new Set(logs.map(l => l.logged_at))].sort();
+              const exercises = Object.keys(grouped);
+              return (
+                <div className="bg-surface border border-border rounded-xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left px-4 py-3 text-xs font-bold text-muted uppercase tracking-wide whitespace-nowrap sticky left-0 bg-surface z-10 min-w-[160px]">
+                            Exercício
+                          </th>
+                          {allDates.map(d => (
+                            <th key={d} className="text-center px-3 py-3 text-xs font-medium text-muted whitespace-nowrap min-w-[80px]">
+                              {formatDate(d)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {exercises.map((exName, i) => {
+                          const byDate: Record<string, Log> = {};
+                          grouped[exName].forEach(l => { byDate[l.logged_at] = l; });
+                          const vals = grouped[exName].map(l => Number(l.weight_kg));
+                          const maxVal = Math.max(...vals);
+                          return (
+                            <tr key={exName} className={`border-b border-border/50 ${i % 2 === 0 ? "" : "bg-surface-light/30"}`}>
+                              <td className="px-4 py-3 text-xs font-medium text-foreground sticky left-0 z-10 bg-surface">
+                                <span className={i % 2 === 0 ? "bg-surface" : "bg-surface"}>{exName}</span>
+                              </td>
+                              {allDates.map(d => {
+                                const entry = byDate[d];
+                                if (!entry) return <td key={d} className="text-center px-3 py-3 text-muted text-xs">—</td>;
+                                const isMax = Number(entry.weight_kg) === maxVal && vals.length > 1;
+                                return (
+                                  <td key={d} className="text-center px-3 py-3">
+                                    <span className={`font-semibold text-xs ${isMax ? "text-primary" : "text-foreground"}`}>
+                                      {entry.weight_kg} kg
+                                    </span>
+                                    <div className="text-muted text-[10px] mt-0.5">{entry.sets_done}x{entry.reps_done}</div>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="px-4 py-2 border-t border-border flex items-center gap-3 text-xs text-muted">
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary inline-block"/>{`máximo registrado`}</span>
+                    <span>formato: séries × reps</span>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+        </div>
+      )}
+
+      {/* ── Modal: Lançar carga ── */}
+      {modalLancar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setModalLancar(false)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <h2 className="text-base font-bold text-foreground">Lançar carga</h2>
+              <button onClick={() => setModalLancar(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-light text-muted hover:text-foreground transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-4 p-6">
+              {/* Exercício */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-muted uppercase tracking-wide">Exercício</label>
+                <input
+                  type="text"
+                  placeholder="Nome do exercício..."
+                  value={buscaEx || formLog.exercise_name}
+                  onChange={e => {
+                    setBuscaEx(e.target.value);
+                    setFormLog(f => ({ ...f, exercise_name: e.target.value }));
+                  }}
+                  className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
+                />
+                {/* Sugestões de exercícios já usados */}
+                {buscaEx && logs.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {[...new Set(logs.map(l => l.exercise_name))].filter(n => n.toLowerCase().includes(buscaEx.toLowerCase())).slice(0, 5).map(n => (
+                      <button
+                        key={n}
+                        onClick={() => { setFormLog(f => ({ ...f, exercise_name: n })); setBuscaEx(""); }}
+                        className="text-xs px-2.5 py-1 rounded-full bg-surface-light border border-border text-foreground hover:border-primary transition-colors"
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Data */}
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-muted uppercase tracking-wide">Data</label>
+                <input
+                  type="date"
+                  value={formLog.logged_at}
+                  onChange={e => setFormLog(f => ({ ...f, logged_at: e.target.value }))}
+                  className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                />
+              </div>
+
+              {/* Carga + Séries + Reps */}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted uppercase tracking-wide">Carga (kg)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    placeholder="0"
+                    value={formLog.weight_kg}
+                    onChange={e => setFormLog(f => ({ ...f, weight_kg: e.target.value }))}
+                    className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted uppercase tracking-wide">Séries</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={formLog.sets_done}
+                    onChange={e => setFormLog(f => ({ ...f, sets_done: e.target.value }))}
+                    className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted uppercase tracking-wide">Reps</label>
+                  <input
+                    type="text"
+                    placeholder="10"
+                    value={formLog.reps_done}
+                    onChange={e => setFormLog(f => ({ ...f, reps_done: e.target.value }))}
+                    className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 px-6 pb-6">
+              <button
+                onClick={() => setModalLancar(false)}
+                className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light hover:text-foreground transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={salvarLog}
+                disabled={salvandoLog || !formLog.exercise_name || !formLog.weight_kg}
+                className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {salvandoLog ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

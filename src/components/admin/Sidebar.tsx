@@ -66,7 +66,7 @@ export default function Sidebar() {
   return (
     <aside className="w-64 bg-sidebar-bg flex flex-col shrink-0 min-h-screen">
       {/* Logo */}
-      <div className="h-16 flex items-center px-5 border-b border-white/10">
+      <Link href="/admin" className="h-16 flex items-center px-5 border-b border-white/10 hover:opacity-80 transition-opacity">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shrink-0">
             <span className="text-lg font-bold text-white">N</span>
@@ -76,7 +76,7 @@ export default function Sidebar() {
             <span className="text-xl font-bold text-white uppercase tracking-tight">NTK</span>
           </div>
         </div>
-      </div>
+      </Link>
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5">
