@@ -205,6 +205,18 @@ type Exercicio = {
   observacoes: string;
 };
 
+type Preset = {
+  id: string;
+  nome: string;
+  aquecimento: number;
+  series_prep: number;
+  reps_prep: string;
+  series_validas: number;
+  reps_validas: string;
+  intervalo: number;
+  is_default: boolean;
+};
+
 type Treino = {
   id: string;
   nome: string;
@@ -250,10 +262,28 @@ export default function TreinoEditorPage() {
   const [diasAtivos, setDiasAtivos] = useState([true, true, true, true, true, true, false]);
   const [tempos, setTempos] = useState(["30", "30", "30", "30", "30", "60", ""]);
 
+  // Presets de série
+  const [presets, setPresets] = useState<Preset[]>([]);
+
   useEffect(() => {
     carregarFicha();
     carregarCatalogo();
+    carregarPresets();
   }, [planId]);
+
+  async function carregarPresets() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: t } = await supabase.from("trainers").select("id").eq("user_id", user.id).single();
+    if (!t) return;
+    const { data } = await supabase
+      .from("series_presets")
+      .select("*")
+      .eq("trainer_id", t.id)
+      .order("is_default", { ascending: false })
+      .order("nome");
+    if (data) setPresets(data as Preset[]);
+  }
 
   async function carregarCatalogo() {
     const { data } = await supabase
@@ -772,6 +802,32 @@ export default function TreinoEditorPage() {
                   </svg>
                 </button>
               </div>
+
+              {/* Presets */}
+              {presets.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Usar preset</p>
+                  <div className="flex gap-2 flex-wrap">
+                    {presets.map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => setFormEx((prev) => prev ? {
+                          ...prev,
+                          aquecimento: p.aquecimento,
+                          preparatorias: p.series_prep,
+                          repsPrep: p.reps_prep,
+                          validas: p.series_validas,
+                          repsValidas: p.reps_validas,
+                          intervalo: p.intervalo,
+                        } : prev)}
+                        className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors hover:bg-primary hover:border-primary hover:text-white ${p.is_default ? "bg-primary/10 border-primary/40 text-primary" : "border-border text-muted"}`}
+                      >
+                        {p.is_default && "★ "}{p.nome}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Séries</p>
