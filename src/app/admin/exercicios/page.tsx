@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
 
 type Exercicio = {
-  id: number;
+  id: string;
   nome: string;
   grupoMuscular: string;
   categoria: string;
@@ -14,182 +15,6 @@ type Exercicio = {
   tipo: "app" | "meu";
 };
 
-const exerciciosIniciais: Exercicio[] = [
-  // Posterior de coxa
-  { id: 1,  nome: "Mesa flexora",                    grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 2,  nome: "Cadeira flexora",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 3,  nome: "Flexor sentado",                  grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 4,  nome: "Stiff com barra",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 5,  nome: "Stiff com halter",                grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 6,  nome: "Deadlift romeno",                 grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 7,  nome: "Leg curl deitado",                grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Quadríceps
-  { id: 10, nome: "Agachamento livre",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 11, nome: "Agachamento no smith",            grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 12, nome: "Leg press 45°",                   grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 13, nome: "Cadeira extensora",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 14, nome: "Hack squat",                      grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 15, nome: "Agachamento búlgaro",             grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 16, nome: "Avanço com halter",               grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 17, nome: "Agachamento sumô",                grupoMuscular: "Quadríceps",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Glúteo máximo
-  { id: 20, nome: "Elevação pélvica (Hip Thrust)",   grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 21, nome: "Elevação pélvica na máquina",     grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 22, nome: "Glúteo no cross (coice)",         grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 23, nome: "Leg press pés altos",             grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 24, nome: "Agachamento profundo",            grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 25, nome: "Glúteo 4 apoios na máquina",      grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Glúteo médio
-  { id: 30, nome: "Cadeira abdutora",                grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 31, nome: "Cadeira abdutora 90°",            grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 32, nome: "Abdução no cross em pé",          grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 33, nome: "Abdução deitada com elástico",    grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 34, nome: "Agachamento lateral",             grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Panturrilha
-  { id: 40, nome: "Panturrilha em pé",               grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 41, nome: "Panturrilha sentado",             grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 42, nome: "Panturrilha no leg press",        grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 43, nome: "Panturrilha unilateral",          grupoMuscular: "Panturrilha",        categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Latíssimo (costas)
-  { id: 50, nome: "Pulldown na polia (barra larga)", grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 51, nome: "Pulldown triângulo",              grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 52, nome: "Pulldown pronado estreito",       grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 53, nome: "Remada baixa na polia",           grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 54, nome: "Remada unilateral com halter",    grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 55, nome: "Barra fixa",                      grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 56, nome: "Pullover na polia",               grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 57, nome: "Remada curvada com barra",        grupoMuscular: "Latíssimo",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Upper back
-  { id: 60, nome: "Remada na máquina",               grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 61, nome: "Face pull na polia",              grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 62, nome: "Crucifixo invertido",             grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 63, nome: "Voador invertido",                grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 64, nome: "Encolhimento de ombros",          grupoMuscular: "Upper back",         categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Deltóide (ombros)
-  { id: 70, nome: "Desenvolvimento com halter",      grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 71, nome: "Desenvolvimento com barra",       grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 72, nome: "Desenvolvimento Arnold",          grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 73, nome: "Desenvolvimento na máquina",      grupoMuscular: "Deltóide",           categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 74, nome: "Elevação lateral com halter",     grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 75, nome: "Elevação lateral na polia",       grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 76, nome: "Elevação lateral na máquina",     grupoMuscular: "Deltóide lateral",   categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 77, nome: "Elevação frontal com halter",     grupoMuscular: "Deltóide anterior",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 78, nome: "Elevação frontal com barra",      grupoMuscular: "Deltóide anterior",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Peito
-  { id: 80, nome: "Supino reto com barra",           grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 81, nome: "Supino reto com halter",          grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 82, nome: "Supino inclinado com barra",      grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 83, nome: "Supino inclinado com halter",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 84, nome: "Supino declinado com halter",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 85, nome: "Crucifixo com halter",            grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 86, nome: "Crucifixo na polia",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 87, nome: "Peck deck (voador)",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 88, nome: "Crossover",                       grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 89, nome: "Flexão de braços",                grupoMuscular: "Peito",              categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Tríceps
-  { id: 90, nome: "Tríceps na polia (corda)",        grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 91, nome: "Tríceps na polia (barra)",        grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 92, nome: "Tríceps francês com barra",       grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 93, nome: "Tríceps francês com halter",      grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 94, nome: "Mergulho nas paralelas",          grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 95, nome: "Tríceps testa",                   grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 96, nome: "Kick back com halter",            grupoMuscular: "Tríceps",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Bíceps
-  { id: 100, nome: "Rosca direta com barra",         grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 101, nome: "Rosca direta com halter",        grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 102, nome: "Rosca alternada",                grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 103, nome: "Rosca concentrada",              grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 104, nome: "Rosca scott",                    grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 105, nome: "Rosca martelo",                  grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 106, nome: "Rosca na polia",                 grupoMuscular: "Bíceps",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Abdômen
-  { id: 110, nome: "Abdominal crunch",               grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 111, nome: "Crunch na polia",                grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 112, nome: "Abdominal remador",              grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 113, nome: "Elevação de pernas",             grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 114, nome: "Prancha frontal",                grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 115, nome: "Abdominal oblíquo",              grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 116, nome: "Abdominal canivete",             grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 117, nome: "Russian twist",                  grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 118, nome: "Rollout com rodinha",            grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 119, nome: "Dead bug",                       grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 120, nome: "Prancha lateral",                grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 121, nome: "Hollow body",                    grupoMuscular: "Abdômen",            categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 122, nome: "Elevação de pernas suspenso",    grupoMuscular: "Abdômen",            categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Adutor
-  { id: 130, nome: "Cadeira adutora",                grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 131, nome: "Adutor na polia em pé",          grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 132, nome: "Adutor deitado com elástico",    grupoMuscular: "Adutor",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 133, nome: "Adutor unilateral na máquina",   grupoMuscular: "Adutor",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 134, nome: "Passada lateral (slide)",        grupoMuscular: "Adutor",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Lombar
-  { id: 140, nome: "Hiperextensão na máquina",       grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 141, nome: "Superman no solo",               grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 142, nome: "Bom dia com barra",              grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 143, nome: "Back extension no banco",        grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 144, nome: "Deadlift convencional",          grupoMuscular: "Lombar",             categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 145, nome: "Bird dog",                       grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 146, nome: "Prancha com extensão de braço",  grupoMuscular: "Lombar",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Antebraço
-  { id: 150, nome: "Rosca punho com barra",          grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 151, nome: "Rosca punho inversa",            grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 152, nome: "Farmer walk",                    grupoMuscular: "Antebraço",          categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 153, nome: "Pronação e supinação c/ halter", grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 154, nome: "Squeeze de preensão",            grupoMuscular: "Antebraço",          categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Cardio
-  { id: 160, nome: "Esteira — corrida",              grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 161, nome: "Esteira — caminhada inclinada",  grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 162, nome: "Bicicleta ergométrica",          grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 163, nome: "Elíptico",                       grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 164, nome: "Corda naval (battle rope)",      grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 165, nome: "Pular corda",                    grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 166, nome: "Remo ergométrico",               grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 167, nome: "Jumping jack",                   grupoMuscular: "Cardio",             categoria: "Cardio",     imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 168, nome: "Burpee",                         grupoMuscular: "Cardio",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 169, nome: "Mountain climber",               grupoMuscular: "Cardio",             categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Glúteo máximo — complementares
-  { id: 170, nome: "Donkey kick no cross",           grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 171, nome: "Frog pump",                      grupoMuscular: "Glúteo máximo",      categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 172, nome: "Avanço reverso",                 grupoMuscular: "Glúteo máximo",      categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 173, nome: "Step up no banco",               grupoMuscular: "Glúteo máximo",      categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Glúteo médio — complementares
-  { id: 180, nome: "Clam shell com elástico",        grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 181, nome: "Hip hitch",                      grupoMuscular: "Glúteo médio",       categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 182, nome: "Abdução no banco 45°",           grupoMuscular: "Glúteo médio",       categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Posterior de coxa — complementares
-  { id: 190, nome: "Nordic curl",                    grupoMuscular: "Posterior de coxa",  categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 191, nome: "Deadlift unilateral",            grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 192, nome: "Leg curl no cross",              grupoMuscular: "Posterior de coxa",  categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Peito — complementares
-  { id: 200, nome: "Supino na máquina",              grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 201, nome: "Supino declinado com barra",     grupoMuscular: "Peito",              categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 202, nome: "Flexão inclinada",               grupoMuscular: "Peito",              categoria: "Funcional",  imagem: null, youtube: "", favorito: false, tipo: "app" },
-
-  // Deltóide posterior
-  { id: 210, nome: "Pássaro com halter",             grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 211, nome: "Reverse peck deck",              grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-  { id: 212, nome: "Face pull com corda",            grupoMuscular: "Deltóide posterior", categoria: "Musculação", imagem: null, youtube: "", favorito: false, tipo: "app" },
-];
-
 const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Adutor", "Panturrilha", "Lombar", "Latíssimo", "Upper back", "Deltóide", "Deltóide lateral", "Deltóide anterior", "Deltóide posterior", "Peito", "Tríceps", "Bíceps", "Antebraço", "Abdômen", "Cardio"];
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
@@ -199,7 +24,9 @@ function getYoutubeId(url: string) {
 }
 
 export default function ExerciciosPage() {
-  const [exercicios, setExercicios] = useState<Exercicio[]>(exerciciosIniciais);
+  const [exercicios, setExercicios] = useState<Exercicio[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [trainerId, setTrainerId] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"todos" | "favoritos" | "app" | "meu">("todos");
   const [filtroGrupo, setFiltroGrupo] = useState("Todos");
@@ -210,51 +37,116 @@ export default function ExerciciosPage() {
   // Form novo exercício
   const [form, setForm] = useState({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null as string | null, video: null as string | null });
   const [salvando, setSalvando] = useState(false);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [imagemFile, setImagemFile] = useState<File | null>(null);
   const inputImagemRef = useRef<HTMLInputElement>(null);
   const inputVideoRef  = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { carregarDados(); }, []);
+
+  async function carregarDados() {
+    setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: t } = await supabase.from("trainers").select("id").eq("user_id", user.id).single();
+      if (t) setTrainerId(t.id);
+    }
+    const { data } = await supabase
+      .from("exercise_catalog")
+      .select("id, name, muscle_group, categoria, video_url, image_url, youtube_url, trainer_id")
+      .order("name");
+    if (data) {
+      setExercicios(data.map(e => ({
+        id: e.id,
+        nome: e.name,
+        grupoMuscular: e.muscle_group,
+        categoria: e.categoria || "Musculação",
+        imagem: e.image_url || null,
+        youtube: e.youtube_url || "",
+        video: e.video_url || null,
+        favorito: false,
+        tipo: e.trainer_id ? "meu" : "app",
+      })));
+    }
+    setLoading(false);
+  }
 
   const setForm_ = (campo: string, valor: string | null) => setForm((p) => ({ ...p, [campo]: valor }));
 
   const handleImagem = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => setForm_("imagem", ev.target?.result as string);
-    reader.readAsDataURL(file);
+    setImagemFile(file);
+    setForm_("imagem", URL.createObjectURL(file));
   };
 
   const handleVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    setForm_("video", url);
+    setVideoFile(file);
+    setForm_("video", URL.createObjectURL(file));
   };
 
-  const salvarExercicio = () => {
+  const salvarExercicio = async () => {
     if (!form.nome || !form.grupoMuscular) return;
     setSalvando(true);
-    setTimeout(() => {
-      setExercicios((prev) => [
-        {
-          id: Date.now(),
-          nome: form.nome,
-          grupoMuscular: form.grupoMuscular,
-          categoria: form.categoria,
-          imagem: form.imagem,
-          youtube: form.youtube,
-          video: form.video,
-          favorito: false,
-          tipo: "meu",
-        },
-        ...prev,
-      ]);
+
+    let videoUrl: string | null = null;
+    let imageUrl: string | null = null;
+
+    if (videoFile) {
+      const ext = videoFile.name.split(".").pop();
+      const { data, error } = await supabase.storage
+        .from("exercises")
+        .upload(`videos/${Date.now()}.${ext}`, videoFile, { cacheControl: "3600", upsert: false });
+      if (!error && data) {
+        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
+        videoUrl = publicUrl;
+      }
+    }
+
+    if (imagemFile) {
+      const ext = imagemFile.name.split(".").pop();
+      const { data, error } = await supabase.storage
+        .from("exercises")
+        .upload(`images/${Date.now()}.${ext}`, imagemFile, { cacheControl: "3600", upsert: false });
+      if (!error && data) {
+        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
+        imageUrl = publicUrl;
+      }
+    }
+
+    const { data, error } = await supabase.from("exercise_catalog").insert({
+      name: form.nome,
+      muscle_group: form.grupoMuscular,
+      categoria: form.categoria,
+      youtube_url: form.youtube || null,
+      video_url: videoUrl,
+      image_url: imageUrl,
+      trainer_id: trainerId,
+    }).select("id, name, muscle_group, categoria, video_url, image_url, youtube_url, trainer_id").single();
+
+    if (!error && data) {
+      setExercicios(prev => [{
+        id: data.id,
+        nome: data.name,
+        grupoMuscular: data.muscle_group,
+        categoria: data.categoria || form.categoria,
+        imagem: data.image_url || null,
+        youtube: data.youtube_url || "",
+        video: data.video_url || null,
+        favorito: false,
+        tipo: "meu",
+      }, ...prev]);
       setForm({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null, video: null });
-      setSalvando(false);
+      setVideoFile(null);
+      setImagemFile(null);
       setModalAberto(false);
-    }, 600);
+    }
+    setSalvando(false);
   };
 
-  const toggleFavorito = (id: number) => {
+  const toggleFavorito = (id: string) => {
     setExercicios((prev) => prev.map((e) => (e.id === id ? { ...e, favorito: !e.favorito } : e)));
   };
 
@@ -336,7 +228,13 @@ export default function ExerciciosPage() {
 
       {/* Lista de exercícios */}
       <div className="flex flex-col gap-2">
-        {filtrados.length === 0 && (
+        {loading && (
+          <div className="text-center py-16 text-muted text-sm flex items-center justify-center gap-2">
+            <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+            Carregando exercícios...
+          </div>
+        )}
+        {!loading && filtrados.length === 0 && (
           <div className="text-center py-16 text-muted text-sm">Nenhum exercício encontrado</div>
         )}
         {filtrados.map((ex) => {
