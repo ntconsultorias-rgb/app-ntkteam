@@ -193,16 +193,28 @@ export default function ExerciciosPage() {
       }
     }
 
-    const { error } = await supabase.from("exercise_catalog").update({
-      name: formEdit.nome,
-      muscle_group: formEdit.grupoMuscular,
-      categoria: formEdit.categoria,
-      youtube_url: formEdit.youtube || null,
-      video_url: videoUrl,
-      image_url: imageUrl,
-    }).eq("id", editando.id);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/update-exercise", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${session?.access_token ?? ""}`,
+      },
+      body: JSON.stringify({
+        id: editando.id,
+        name: formEdit.nome,
+        muscle_group: formEdit.grupoMuscular,
+        categoria: formEdit.categoria,
+        youtube_url: formEdit.youtube || null,
+        video_url: videoUrl,
+        image_url: imageUrl,
+      }),
+    });
 
-    if (!error) {
+    const json = await res.json();
+    if (!res.ok) {
+      alert("Erro ao salvar: " + (json.error ?? res.statusText));
+    } else {
       setExercicios(prev => prev.map(e => e.id === editando.id ? {
         ...e,
         nome: formEdit.nome,
