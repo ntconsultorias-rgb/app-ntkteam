@@ -55,6 +55,21 @@ export default function ExerciciosPage() {
 
   useEffect(() => { carregarDados(); }, []);
 
+  async function uploadArquivo(file: File, tipo: "videos" | "images"): Promise<string | null> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("tipo", tipo);
+    const res = await fetch("/api/upload-exercise-file", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${session?.access_token ?? ""}` },
+      body: fd,
+    });
+    const json = await res.json();
+    if (!res.ok) { alert("Erro no upload: " + json.error); return null; }
+    return json.url as string;
+  }
+
   async function carregarDados() {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -105,27 +120,8 @@ export default function ExerciciosPage() {
     let videoUrl: string | null = null;
     let imageUrl: string | null = null;
 
-    if (videoFile) {
-      const ext = videoFile.name.split(".").pop();
-      const { data, error } = await supabase.storage
-        .from("exercises")
-        .upload(`videos/${Date.now()}.${ext}`, videoFile, { cacheControl: "3600", upsert: false });
-      if (!error && data) {
-        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
-        videoUrl = publicUrl;
-      }
-    }
-
-    if (imagemFile) {
-      const ext = imagemFile.name.split(".").pop();
-      const { data, error } = await supabase.storage
-        .from("exercises")
-        .upload(`images/${Date.now()}.${ext}`, imagemFile, { cacheControl: "3600", upsert: false });
-      if (!error && data) {
-        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
-        imageUrl = publicUrl;
-      }
-    }
+    if (videoFile) videoUrl = await uploadArquivo(videoFile, "videos");
+    if (imagemFile) imageUrl = await uploadArquivo(imagemFile, "images");
 
     const { data, error } = await supabase.from("exercise_catalog").insert({
       name: form.nome,
@@ -171,27 +167,8 @@ export default function ExerciciosPage() {
     let videoUrl = editando.video;
     let imageUrl = editando.imagem;
 
-    if (videoFileEdit) {
-      const ext = videoFileEdit.name.split(".").pop();
-      const { data, error } = await supabase.storage
-        .from("exercises")
-        .upload(`videos/${Date.now()}.${ext}`, videoFileEdit, { cacheControl: "3600", upsert: false });
-      if (!error && data) {
-        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
-        videoUrl = publicUrl;
-      }
-    }
-
-    if (imagemFileEdit) {
-      const ext = imagemFileEdit.name.split(".").pop();
-      const { data, error } = await supabase.storage
-        .from("exercises")
-        .upload(`images/${Date.now()}.${ext}`, imagemFileEdit, { cacheControl: "3600", upsert: false });
-      if (!error && data) {
-        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
-        imageUrl = publicUrl;
-      }
-    }
+    if (videoFileEdit) videoUrl = await uploadArquivo(videoFileEdit, "videos");
+    if (imagemFileEdit) imageUrl = await uploadArquivo(imagemFileEdit, "images");
 
     const { data: { session } } = await supabase.auth.getSession();
     const res = await fetch("/api/update-exercise", {
