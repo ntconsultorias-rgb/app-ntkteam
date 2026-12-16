@@ -90,71 +90,24 @@ export default function TreinosPredefinidos() {
     if (!templateAlvo || !alunoSelecionado) return;
     setImportando(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setImportando(false); return; }
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { setImportando(false); return; }
 
-    const { data: trainer } = await supabase
-      .from("trainers").select("id").eq("user_id", user.id).single();
-    if (!trainer) { setImportando(false); return; }
+    const res = await fetch("/api/import-template", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ templateId: templateAlvo.id, studentId: alunoSelecionado }),
+    });
 
-    // 1. Cria nova ficha para o aluno
-    const { data: novaFicha, error: errFicha } = await supabase
-      .from("workout_plans")
-      .insert({ trainer_id: trainer.id, student_id: alunoSelecionado, name: templateAlvo.nome, active: true })
-      .select("id").single();
+    const json = await res.json();
 
-    if (errFicha || !novaFicha) {
-      alert("Erro ao criar ficha: " + errFicha?.message);
+    if (!res.ok) {
+      alert("Erro ao importar: " + (json.error ?? res.statusText));
       setImportando(false);
       return;
-    }
-
-    // 2. Copia os dias do template
-    const { data: dias, error: errDias } = await supabase
-      .from("workout_days")
-      .select("id, name, order_index")
-      .eq("plan_id", templateAlvo.id)
-      .order("order_index");
-
-    console.log("[import] dias do template:", dias, "erro:", errDias);
-
-    for (const dia of (dias ?? [])) {
-      const { data: novoDia } = await supabase
-        .from("workout_days")
-        .insert({ plan_id: novaFicha.id, name: dia.name, order_index: dia.order_index })
-        .select("id").single();
-
-      if (!novoDia) continue;
-
-      // 3. Copia os exercícios de cada dia
-      const { data: exs, error: errExs } = await supabase
-        .from("workout_day_exercises")
-        .select("*")
-        .eq("workout_day_id", dia.id)
-        .order("order_index");
-
-      console.log(`[import] dia "${dia.name}" exercícios:`, exs, "erro:", errExs);
-
-      if (exs && exs.length > 0) {
-        const { error: errInsert } = await supabase.from("workout_day_exercises").insert(
-          exs.map(ex => ({
-            workout_day_id: novoDia.id,
-            exercise_name:  ex.exercise_name,
-            muscle_group:   ex.muscle_group,
-            warmup_sets:    ex.warmup_sets,
-            prep_sets:      ex.prep_sets,
-            work_sets:      ex.work_sets,
-            reps_work:      ex.reps_work,
-            reps_prep:      ex.reps_prep,
-            rest_seconds:   ex.rest_seconds,
-            technique:      ex.technique,
-            notes:          ex.notes,
-            youtube_url:    ex.youtube_url,
-            order_index:    ex.order_index,
-          }))
-        );
-        console.log(`[import] insert exercícios dia "${dia.name}":`, errInsert ?? "OK");
-      }
     }
 
     setImportando(false);
@@ -162,7 +115,7 @@ export default function TreinosPredefinidos() {
     setTemplateAlvo(null);
     setAlunoSelecionado("");
 
-    router.push(`/admin/treinos/${novaFicha.id}`);
+    router.push(`/admin/treinos/${json.planId}`);
   }
 
   async function toggleAtivo(t: Template) {
