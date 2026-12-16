@@ -1,379 +1,405 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
-type Modelo = {
-  id: number;
-  nome: string;
-  criadoPor: string;
-  dataCriacao: string;
-  nivel: "Iniciante" | "Intermediário" | "Avançado";
-  dias: number;
-  objetivo: string;
-  ativo: boolean;
-};
-
-const mockModelos: Modelo[] = [
-  { id: 3567, nome: "Mesociclo 1 Base - F",    criadoPor: "Benedito Luiz neto", dataCriacao: "31/03/2026", nivel: "Intermediário", dias: 4, objetivo: "Hipertrofia", ativo: true },
-  { id: 3586, nome: "Mesociclo 1 Base - M",    criadoPor: "Benedito Luiz neto", dataCriacao: "01/04/2026", nivel: "Intermediário", dias: 4, objetivo: "Hipertrofia", ativo: true },
-  { id: 3601, nome: "PPL Feminino 6 dias",     criadoPor: "Benedito Luiz neto", dataCriacao: "10/04/2026", nivel: "Avançado",      dias: 6, objetivo: "Hipertrofia", ativo: true },
-  { id: 3615, nome: "Upper / Lower 4 dias",    criadoPor: "Benedito Luiz neto", dataCriacao: "15/04/2026", nivel: "Intermediário", dias: 4, objetivo: "Força",       ativo: true },
-  { id: 3620, nome: "Full Body Iniciante",     criadoPor: "Benedito Luiz neto", dataCriacao: "20/04/2026", nivel: "Iniciante",     dias: 3, objetivo: "Condicionamento", ativo: false },
-];
-
-type Ordenacao = "nome-az" | "nome-za" | "data-nova" | "data-antiga";
+type Template = { id: string; nome: string; active: boolean; created_at: string };
+type Aluno    = { id: string; nome: string };
 
 export default function TreinosPredefinidos() {
-  const [modelos, setModelos]         = useState<Modelo[]>(mockModelos);
-  const [busca, setBusca]             = useState("");
-  const [ordenacao, setOrdenacao]     = useState<Ordenacao>("nome-az");
-  const [mostrarInativos, setInativos] = useState(false);
-  const [menuAberto, setMenuAberto]   = useState<number | null>(null);
-  const [modalNovo, setModalNovo]     = useState(false);
-  const [confirmarExcluir, setConfirmarExcluir] = useState<Modelo | null>(null);
+  const router = useRouter();
 
-  // Novo modelo
-  const [novoNome, setNovoNome]         = useState("");
-  const [novoNivel, setNovoNivel]       = useState<Modelo["nivel"]>("Intermediário");
-  const [novoDias, setNovoDias]         = useState(4);
-  const [novoObjetivo, setNovoObjetivo] = useState("Hipertrofia");
-  const nextId = useRef(4000);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [alunos, setAlunos]       = useState<Aluno[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [menuAberto, setMenuAberto] = useState<string | null>(null);
 
-  const criar = () => {
+  // Modal: novo template
+  const [modalNovo, setModalNovo]   = useState(false);
+  const [novoNome, setNovoNome]     = useState("");
+  const [criando, setCriando]       = useState(false);
+
+  // Modal: importar para aluno
+  const [modalImportar, setModalImportar]   = useState(false);
+  const [templateAlvo, setTemplateAlvo]     = useState<Template | null>(null);
+  const [alunoSelecionado, setAlunoSelecionado] = useState("");
+  const [importando, setImportando]         = useState(false);
+
+  // Modal: confirmar exclusão
+  const [confirmarExcluir, setConfirmarExcluir] = useState<Template | null>(null);
+
+  useEffect(() => { carregar(); }, []);
+
+  async function carregar() {
+    setCarregando(true);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setCarregando(false); return; }
+
+    const { data: trainer } = await supabase
+      .from("trainers").select("id").eq("user_id", user.id).single();
+    if (!trainer) { setCarregando(false); return; }
+
+    const [{ data: plans }, { data: students }] = await Promise.all([
+      supabase
+        .from("workout_plans")
+        .select("id, name, active, created_at")
+        .eq("trainer_id", trainer.id)
+        .is("student_id", null)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("students")
+        .select("id, name")
+        .eq("trainer_id", trainer.id)
+        .eq("active", true)
+        .order("name"),
+    ]);
+
+    setTemplates((plans ?? []).map(p => ({ id: p.id, nome: p.name, active: p.active, created_at: p.created_at })));
+    setAlunos((students ?? []).map(s => ({ id: s.id, nome: s.name })));
+    setCarregando(false);
+  }
+
+  async function criarTemplate() {
     if (!novoNome.trim()) return;
-    const hoje = new Date();
-    const data = `${String(hoje.getDate()).padStart(2,"0")}/${String(hoje.getMonth()+1).padStart(2,"0")}/${hoje.getFullYear()}`;
-    setModelos(prev => [...prev, {
-      id: nextId.current++,
-      nome: novoNome.trim(),
-      criadoPor: "Benedito Luiz neto",
-      dataCriacao: data,
-      nivel: novoNivel,
-      dias: novoDias,
-      objetivo: novoObjetivo,
-      ativo: true,
-    }]);
-    setNovoNome(""); setNovoNivel("Intermediário"); setNovoDias(4); setNovoObjetivo("Hipertrofia");
+    setCriando(true);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setCriando(false); return; }
+
+    const { data: trainer } = await supabase
+      .from("trainers").select("id").eq("user_id", user.id).single();
+    if (!trainer) { setCriando(false); return; }
+
+    const { data: novo, error } = await supabase
+      .from("workout_plans")
+      .insert({ trainer_id: trainer.id, student_id: null, name: novoNome.trim(), active: true })
+      .select("id").single();
+
+    setCriando(false);
     setModalNovo(false);
-  };
+    setNovoNome("");
 
-  const toggleAtivo = (id: number) =>
-    setModelos(prev => prev.map(m => m.id === id ? { ...m, ativo: !m.ativo } : m));
+    if (error || !novo) { alert("Erro ao criar: " + error?.message); return; }
+    router.push(`/admin/treinos/${novo.id}`);
+  }
 
-  const excluir = (id: number) => {
-    setModelos(prev => prev.filter(m => m.id !== id));
+  async function importarParaAluno() {
+    if (!templateAlvo || !alunoSelecionado) return;
+    setImportando(true);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { setImportando(false); return; }
+
+    const { data: trainer } = await supabase
+      .from("trainers").select("id").eq("user_id", user.id).single();
+    if (!trainer) { setImportando(false); return; }
+
+    // 1. Cria nova ficha para o aluno
+    const { data: novaFicha, error: errFicha } = await supabase
+      .from("workout_plans")
+      .insert({ trainer_id: trainer.id, student_id: alunoSelecionado, name: templateAlvo.nome, active: true })
+      .select("id").single();
+
+    if (errFicha || !novaFicha) {
+      alert("Erro ao criar ficha: " + errFicha?.message);
+      setImportando(false);
+      return;
+    }
+
+    // 2. Copia os dias do template
+    const { data: dias } = await supabase
+      .from("workout_days")
+      .select("id, name, order_index")
+      .eq("plan_id", templateAlvo.id)
+      .order("order_index");
+
+    for (const dia of (dias ?? [])) {
+      const { data: novoDia } = await supabase
+        .from("workout_days")
+        .insert({ plan_id: novaFicha.id, name: dia.name, order_index: dia.order_index })
+        .select("id").single();
+
+      if (!novoDia) continue;
+
+      // 3. Copia os exercícios de cada dia
+      const { data: exs } = await supabase
+        .from("workout_day_exercises")
+        .select("*")
+        .eq("workout_day_id", dia.id)
+        .order("order_index");
+
+      if (exs && exs.length > 0) {
+        await supabase.from("workout_day_exercises").insert(
+          exs.map(ex => ({
+            workout_day_id: novoDia.id,
+            exercise_name:  ex.exercise_name,
+            muscle_group:   ex.muscle_group,
+            warmup_sets:    ex.warmup_sets,
+            prep_sets:      ex.prep_sets,
+            work_sets:      ex.work_sets,
+            reps_work:      ex.reps_work,
+            reps_prep:      ex.reps_prep,
+            rest_seconds:   ex.rest_seconds,
+            technique:      ex.technique,
+            notes:          ex.notes,
+            youtube_url:    ex.youtube_url,
+            order_index:    ex.order_index,
+          }))
+        );
+      }
+    }
+
+    setImportando(false);
+    setModalImportar(false);
+    setTemplateAlvo(null);
+    setAlunoSelecionado("");
+
+    router.push(`/admin/treinos/${novaFicha.id}`);
+  }
+
+  async function toggleAtivo(t: Template) {
+    await supabase.from("workout_plans").update({ active: !t.active }).eq("id", t.id);
+    setTemplates(prev => prev.map(x => x.id === t.id ? { ...x, active: !x.active } : x));
+    setMenuAberto(null);
+  }
+
+  async function excluir(t: Template) {
+    await supabase.from("workout_plans").delete().eq("id", t.id);
+    setTemplates(prev => prev.filter(x => x.id !== t.id));
     setConfirmarExcluir(null);
-  };
+  }
 
-  // Filtro + ordenação
-  const filtered = modelos
-    .filter(m => (mostrarInativos ? true : m.ativo))
-    .filter(m => m.nome.toLowerCase().includes(busca.toLowerCase()))
-    .sort((a, b) => {
-      if (ordenacao === "nome-az")     return a.nome.localeCompare(b.nome);
-      if (ordenacao === "nome-za")     return b.nome.localeCompare(a.nome);
-      if (ordenacao === "data-nova")   return b.id - a.id;
-      return a.id - b.id;
-    });
+  function abrirImportar(t: Template) {
+    setTemplateAlvo(t);
+    setAlunoSelecionado("");
+    setModalImportar(true);
+    setMenuAberto(null);
+  }
 
-  const nivelColor: Record<string, string> = {
-    Iniciante:     "bg-green-500/10 text-green-400 border-green-500/20",
-    Intermediário: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-    Avançado:      "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  };
+  function formatDate(iso: string) {
+    const d = new Date(iso);
+    return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+  }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" onClick={() => setMenuAberto(null)}>
+
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-foreground">Treinos pré-definidos</h1>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted cursor-pointer hover:text-foreground transition-colors">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Treinos pré-definidos</h1>
+          <p className="text-sm text-muted mt-0.5">Crie ciclos prontos e importe para qualquer aluno com um clique.</p>
+        </div>
+        <button
+          onClick={(e) => { e.stopPropagation(); setNovoNome(""); setModalNovo(true); }}
+          className="flex items-center gap-2 h-10 px-5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 h-9 rounded-lg border border-border text-sm text-muted hover:text-foreground hover:bg-surface-light transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-            </svg>
-            Gerenciar pastas
-          </button>
-          <button
-            onClick={() => setModalNovo(true)}
-            className="flex items-center gap-2 px-4 h-9 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            Novo
-          </button>
-        </div>
+          Novo ciclo
+        </button>
       </div>
 
-      {/* Tabela */}
+      {/* Lista */}
       <div className="bg-surface border border-border rounded-xl overflow-hidden">
-        {/* Filtros */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-border">
-          {/* Busca */}
-          <div className="relative flex-1 max-w-sm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Buscar por nome..."
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              className="w-full h-9 pl-9 pr-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
-            />
-          </div>
-
-          <div className="flex items-center gap-3 ml-auto">
-            {/* Ordenação */}
-            <select
-              value={ordenacao}
-              onChange={e => setOrdenacao(e.target.value as Ordenacao)}
-              className="h-9 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors cursor-pointer"
-            >
-              <option value="nome-az">Nome: A–Z</option>
-              <option value="nome-za">Nome: Z–A</option>
-              <option value="data-nova">Mais recentes</option>
-              <option value="data-antiga">Mais antigos</option>
-            </select>
-
-            {/* Toggle inativos */}
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <span className="text-sm text-muted whitespace-nowrap">Mostrar inativos</span>
-              <button
-                role="switch"
-                aria-checked={mostrarInativos}
-                onClick={() => setInativos(v => !v)}
-                className={`relative w-10 h-5 rounded-full transition-colors ${mostrarInativos ? "bg-primary" : "bg-border"}`}
-              >
-                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${mostrarInativos ? "translate-x-5" : "translate-x-0.5"}`}/>
-              </button>
-            </label>
-          </div>
-        </div>
-
-        {/* Tabela */}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left px-6 py-3 text-muted font-semibold w-20">Id</th>
+              <tr className="bg-surface-light border-b border-border">
                 <th className="text-left px-6 py-3 text-muted font-semibold">Nome</th>
-                <th className="text-left px-6 py-3 text-muted font-semibold">Nível</th>
-                <th className="text-left px-6 py-3 text-muted font-semibold">Dias/sem</th>
-                <th className="text-left px-6 py-3 text-muted font-semibold">Objetivo</th>
-                <th className="text-left px-6 py-3 text-muted font-semibold">Criado por</th>
-                <th className="text-left px-6 py-3 text-muted font-semibold">Data de criação</th>
+                <th className="text-left px-6 py-3 text-muted font-semibold">Criado em</th>
+                <th className="text-left px-6 py-3 text-muted font-semibold">Status</th>
                 <th className="text-left px-6 py-3 text-muted font-semibold">Ações</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 && (
+              {carregando ? (
+                <tr><td colSpan={4} className="px-6 py-16 text-center text-muted text-sm">Carregando...</td></tr>
+              ) : templates.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-16 text-center text-muted text-sm">
-                    Nenhum modelo encontrado
+                  <td colSpan={4} className="px-6 py-16 text-center">
+                    <p className="text-sm font-medium text-foreground mb-1">Nenhum ciclo criado ainda</p>
+                    <p className="text-xs text-muted">Clique em "Novo ciclo" para criar seu primeiro template.</p>
                   </td>
                 </tr>
-              )}
-              {filtered.map(modelo => (
-                <tr
-                  key={modelo.id}
-                  className={`border-b border-border last:border-0 hover:bg-surface-light transition-colors ${!modelo.ativo ? "opacity-50" : ""}`}
-                >
-                  <td className="px-6 py-4 text-muted">{modelo.id}</td>
+              ) : templates.map(t => (
+                <tr key={t.id} className={`border-b border-border last:border-0 hover:bg-surface-light transition-colors ${!t.active ? "opacity-50" : ""}`}>
                   <td className="px-6 py-4">
-                    <Link
-                      href={`/admin/treinos/${modelo.id}`}
-                      className="text-primary font-medium hover:underline"
-                    >
-                      {modelo.nome}
+                    <Link href={`/admin/treinos/${t.id}`} className="text-primary font-medium hover:underline">
+                      {t.nome}
                     </Link>
-                    {!modelo.ativo && (
-                      <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-muted/20 text-muted uppercase">Inativo</span>
-                    )}
+                    {!t.active && <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-muted/20 text-muted uppercase">Inativo</span>}
                   </td>
+                  <td className="px-6 py-4 text-muted">{formatDate(t.created_at)}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold border ${nivelColor[modelo.nivel]}`}>
-                      {modelo.nivel}
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${t.active ? "bg-green-500/10 text-green-500" : "bg-border text-muted"}`}>
+                      {t.active ? "Ativo" : "Inativo"}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-foreground">{modelo.dias}x</td>
-                  <td className="px-6 py-4 text-foreground">{modelo.objetivo}</td>
-                  <td className="px-6 py-4 text-muted">{modelo.criadoPor}</td>
-                  <td className="px-6 py-4 text-foreground">{modelo.dataCriacao}</td>
-                  <td className="px-6 py-4 relative">
-                    <button
-                      onClick={() => setMenuAberto(menuAberto === modelo.id ? null : modelo.id)}
-                      className="w-7 h-7 flex items-center justify-center rounded hover:bg-surface text-muted hover:text-foreground transition-colors"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                        <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
-                      </svg>
-                    </button>
-
-                    {menuAberto === modelo.id && (
-                      <div
-                        className="absolute right-6 top-10 z-20 bg-surface border border-border rounded-xl shadow-xl py-1 min-w-44"
-                        onMouseLeave={() => setMenuAberto(null)}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                      {/* Importar */}
+                      <button
+                        onClick={() => abrirImportar(t)}
+                        className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors border border-primary/20"
                       >
-                        <Link
-                          href={`/admin/treinos/${modelo.id}`}
-                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-surface-light transition-colors"
-                          onClick={() => setMenuAberto(null)}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                          Editar
-                        </Link>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                          <line x1="12" y1="14" x2="12" y2="20"/><line x1="9" y1="17" x2="15" y2="17"/>
+                        </svg>
+                        Importar para aluno
+                      </button>
+
+                      {/* Menu 3 pontos */}
+                      <div className="relative">
                         <button
-                          onClick={() => { toggleAtivo(modelo.id); setMenuAberto(null); }}
-                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-surface-light transition-colors"
+                          onClick={() => setMenuAberto(menuAberto === t.id ? null : t.id)}
+                          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface text-muted hover:text-foreground transition-colors"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-                          {modelo.ativo ? "Inativar" : "Reativar"}
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+                          </svg>
                         </button>
-                        <div className="my-1 border-t border-border"/>
-                        <button
-                          onClick={() => { setConfirmarExcluir(modelo); setMenuAberto(null); }}
-                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                          Excluir
-                        </button>
+                        {menuAberto === t.id && (
+                          <div className="absolute right-0 top-9 z-20 bg-surface border border-border rounded-xl shadow-xl py-1 min-w-44">
+                            <Link href={`/admin/treinos/${t.id}`} className="flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-surface-light transition-colors">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                              Editar ciclo
+                            </Link>
+                            <button onClick={() => toggleAtivo(t)} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-surface-light transition-colors">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                              {t.active ? "Inativar" : "Reativar"}
+                            </button>
+                            <div className="border-t border-border my-1"/>
+                            <button onClick={() => { setConfirmarExcluir(t); setMenuAberto(null); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors">
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
+                              Excluir
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-        {/* Footer paginação */}
-        <div className="px-6 py-4 border-t border-border flex items-center justify-between text-xs text-muted">
-          <span>{filtered.length} de {modelos.length} itens</span>
-          <div className="flex items-center gap-2">
-            <button className="w-7 h-7 flex items-center justify-center rounded border border-border hover:bg-surface-light transition-colors disabled:opacity-30" disabled>‹</button>
-            <span className="w-7 h-7 flex items-center justify-center rounded bg-primary text-white font-bold text-xs">1</span>
-            <button className="w-7 h-7 flex items-center justify-center rounded border border-border hover:bg-surface-light transition-colors disabled:opacity-30" disabled>›</button>
+        {!carregando && (
+          <div className="px-6 py-3 border-t border-border">
+            <span className="text-xs text-muted">{templates.length} ciclo{templates.length !== 1 ? "s" : ""}</span>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* ── Modal: Novo modelo ── */}
+      {/* ── Modal: Novo ciclo ── */}
       {modalNovo && (
-        <>
-          <div className="fixed inset-0 bg-black/60 z-40" onClick={() => setModalNovo(false)}/>
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl">
-              <div className="flex items-center justify-between px-6 py-5 border-b border-border">
-                <h2 className="font-bold text-foreground">Novo treino pré-definido</h2>
-                <button onClick={() => setModalNovo(false)} className="text-muted hover:text-foreground transition-colors">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
-              </div>
-              <div className="px-6 py-5 flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm text-muted font-medium">Nome do modelo</label>
-                  <input
-                    type="text"
-                    value={novoNome}
-                    onChange={e => setNovoNome(e.target.value)}
-                    placeholder="Ex: PPL Feminino 6 dias"
-                    className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm text-muted font-medium">Nível</label>
-                    <select
-                      value={novoNivel}
-                      onChange={e => setNovoNivel(e.target.value as Modelo["nivel"])}
-                      className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-                    >
-                      <option>Iniciante</option>
-                      <option>Intermediário</option>
-                      <option>Avançado</option>
-                    </select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm text-muted font-medium">Dias/semana</label>
-                    <input
-                      type="number"
-                      min={1} max={7}
-                      value={novoDias}
-                      onChange={e => setNovoDias(Number(e.target.value))}
-                      className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm text-muted font-medium">Objetivo</label>
-                  <select
-                    value={novoObjetivo}
-                    onChange={e => setNovoObjetivo(e.target.value)}
-                    className="h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-                  >
-                    <option>Hipertrofia</option>
-                    <option>Força</option>
-                    <option>Emagrecimento</option>
-                    <option>Condicionamento</option>
-                    <option>Reabilitação</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex gap-3 px-6 pb-6">
-                <button
-                  onClick={() => setModalNovo(false)}
-                  className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:text-foreground hover:bg-surface-light transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={criar}
-                  disabled={!novoNome.trim()}
-                  className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors disabled:opacity-40"
-                >
-                  Criar modelo
-                </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setModalNovo(false)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <h2 className="font-bold text-foreground">Novo ciclo pré-definido</h2>
+              <button onClick={() => setModalNovo(false)} className="text-muted hover:text-foreground transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-muted uppercase tracking-wide">Nome do ciclo *</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={novoNome}
+                  onChange={e => setNovoNome(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && criarTemplate()}
+                  placeholder="Ex: Mesociclo 1 — Hipertrofia Base"
+                  className="h-10 px-3 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary transition-colors"
+                />
+                <p className="text-xs text-muted">Após criar, você será direcionado para o editor de exercícios.</p>
               </div>
             </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={() => setModalNovo(false)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">Cancelar</button>
+              <button
+                onClick={criarTemplate}
+                disabled={criando || !novoNome.trim()}
+                className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {criando ? (
+                  <><svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Criando...</>
+                ) : "Criar e editar"}
+              </button>
+            </div>
           </div>
-        </>
+        </div>
+      )}
+
+      {/* ── Modal: Importar para aluno ── */}
+      {modalImportar && templateAlvo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setModalImportar(false)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <h2 className="font-bold text-foreground">Importar para aluno</h2>
+              <button onClick={() => setModalImportar(false)} className="text-muted hover:text-foreground transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div className="px-6 py-5 flex flex-col gap-4">
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/5 border border-primary/20 text-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0">
+                  <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+                </svg>
+                <span className="text-foreground font-medium">{templateAlvo.nome}</span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold text-muted uppercase tracking-wide">Selecionar aluno *</label>
+                <select
+                  value={alunoSelecionado}
+                  onChange={e => setAlunoSelecionado(e.target.value)}
+                  className="h-10 px-3 rounded-lg border border-border bg-background text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                >
+                  <option value="">Escolha o aluno...</option>
+                  {alunos.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                </select>
+              </div>
+              <p className="text-xs text-muted">Uma cópia completa do ciclo (todos os dias e exercícios) será criada para o aluno selecionado. O ciclo original não será alterado.</p>
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button onClick={() => setModalImportar(false)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">Cancelar</button>
+              <button
+                onClick={importarParaAluno}
+                disabled={importando || !alunoSelecionado}
+                className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {importando ? (
+                  <><svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Importando...</>
+                ) : "Importar"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ── Modal: Confirmar exclusão ── */}
       {confirmarExcluir && (
-        <>
-          <div className="fixed inset-0 bg-black/60 z-40" onClick={() => setConfirmarExcluir(null)}/>
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="bg-surface border border-border rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-4">
-              <h2 className="font-bold text-foreground">Excluir modelo?</h2>
-              <p className="text-sm text-muted">
-                Você está prestes a excluir <span className="text-foreground font-semibold">{confirmarExcluir.nome}</span>. Esta ação não pode ser desfeita.
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setConfirmarExcluir(null)}
-                  className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:text-foreground hover:bg-surface-light transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={() => excluir(confirmarExcluir.id)}
-                  className="flex-1 h-10 rounded-lg bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors"
-                >
-                  Excluir
-                </button>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setConfirmarExcluir(null)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-4" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold text-foreground">Excluir ciclo?</h2>
+            <p className="text-sm text-muted">
+              Você está prestes a excluir <span className="text-foreground font-semibold">{confirmarExcluir.nome}</span>. Os treinos já importados para alunos não serão afetados.
+            </p>
+            <div className="flex gap-3">
+              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">Cancelar</button>
+              <button onClick={() => excluir(confirmarExcluir)} className="flex-1 h-10 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-colors">Excluir</button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
