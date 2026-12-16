@@ -241,6 +241,8 @@ export default function TreinoEditorPage() {
   // Modal novo treino
   const [modalNovoTreino, setModalNovoTreino] = useState(false);
   const [nomeNovoTreino, setNomeNovoTreino] = useState("");
+  const [tipoNovoTreino, setTipoNovoTreino] = useState<"numerico" | "dias_semana">("numerico");
+  const [diaSemanaNovoTreino, setDiaSemanaNovoTreino] = useState("Segunda");
 
   // Cardio
   const [periodoCardio, setPeriodoCardio] = useState<"semanal" | "diario">("diario");
@@ -408,11 +410,14 @@ export default function TreinoEditorPage() {
   };
 
   const criarNovoTreino = () => {
-    if (!nomeNovoTreino.trim()) return;
+    const nome = tipoNovoTreino === "dias_semana" ? diaSemanaNovoTreino : nomeNovoTreino.trim();
+    if (!nome) return;
     const id = `temp-day-${tempId.current++}`;
-    setTreinos((prev) => [...prev, { id, nome: nomeNovoTreino.trim(), exercicios: [] }]);
+    setTreinos((prev) => [...prev, { id, nome, exercicios: [] }]);
     setActiveTab(id);
     setNomeNovoTreino("");
+    setTipoNovoTreino("numerico");
+    setDiaSemanaNovoTreino("Segunda");
     setModalNovoTreino(false);
   };
 
@@ -1036,25 +1041,72 @@ export default function TreinoEditorPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-surface rounded-2xl w-full max-w-sm shadow-2xl border border-border p-6 flex flex-col gap-4">
             <h2 className="font-bold text-foreground">Novo treino</h2>
+
+            {/* Tipo do treino */}
             <div>
-              <label className="text-xs text-muted block mb-1.5">Nome do treino</label>
-              <input
-                autoFocus
-                type="text"
-                value={nomeNovoTreino}
-                onChange={(e) => setNomeNovoTreino(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && criarNovoTreino()}
-                placeholder="ex: UPPER A — Costas e Peito"
-                className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-              />
+              <label className="text-xs text-muted block mb-2">Tipo de identificação</label>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setTipoNovoTreino("numerico")}
+                  className={`flex-1 h-9 rounded-lg text-sm font-medium border transition-colors ${
+                    tipoNovoTreino === "numerico"
+                      ? "bg-primary border-primary text-white"
+                      : "border-border text-muted hover:bg-surface-light"
+                  }`}
+                >
+                  Numérico
+                </button>
+                <button
+                  onClick={() => setTipoNovoTreino("dias_semana")}
+                  className={`flex-1 h-9 rounded-lg text-sm font-medium border transition-colors ${
+                    tipoNovoTreino === "dias_semana"
+                      ? "bg-primary border-primary text-white"
+                      : "border-border text-muted hover:bg-surface-light"
+                  }`}
+                >
+                  Dias da semana
+                </button>
+              </div>
             </div>
+
+            {tipoNovoTreino === "numerico" ? (
+              <div>
+                <label className="text-xs text-muted block mb-1.5">Nome do treino</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={nomeNovoTreino}
+                  onChange={(e) => setNomeNovoTreino(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && criarNovoTreino()}
+                  placeholder="ex: UPPER A — Costas e Peito"
+                  className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="text-xs text-muted block mb-1.5">Dia da semana</label>
+                <select
+                  value={diaSemanaNovoTreino}
+                  onChange={(e) => setDiaSemanaNovoTreino(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                >
+                  {DIAS_SEMANA.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="flex gap-2">
-              <button onClick={() => setModalNovoTreino(false)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">
+              <button
+                onClick={() => { setModalNovoTreino(false); setNomeNovoTreino(""); setTipoNovoTreino("numerico"); }}
+                className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors"
+              >
                 Cancelar
               </button>
               <button
                 onClick={criarNovoTreino}
-                disabled={!nomeNovoTreino.trim()}
+                disabled={tipoNovoTreino === "numerico" && !nomeNovoTreino.trim()}
                 className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors disabled:opacity-50"
               >
                 Criar
