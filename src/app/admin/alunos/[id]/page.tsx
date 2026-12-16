@@ -83,6 +83,10 @@ export default function PerfilAlunoPage() {
   const [planosTreino, setPlanosTreino] = useState<PlanoTreino[]>([]);
   const [loadingTreinos, setLoadingTreinos] = useState(false);
 
+  // Excluir ficha
+  const [confirmarExcluirPlano, setConfirmarExcluirPlano] = useState<PlanoTreino | null>(null);
+  const [excluindoPlano, setExcluindoPlano] = useState(false);
+
   // Histórico / cargas
   const [logs, setLogs] = useState<Log[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -133,6 +137,14 @@ export default function PerfilAlunoPage() {
       .order("logged_at", { ascending: true });
     setLogs(data ?? []);
     setLoadingLogs(false);
+  }
+
+  async function excluirPlano(plano: PlanoTreino) {
+    setExcluindoPlano(true);
+    await supabase.from("workout_plans").delete().eq("id", plano.id);
+    setPlanosTreino(prev => prev.filter(p => p.id !== plano.id));
+    setExcluindoPlano(false);
+    setConfirmarExcluirPlano(null);
   }
 
   async function salvarLog() {
@@ -528,12 +540,8 @@ export default function PerfilAlunoPage() {
           ) : (
             <div className="flex flex-col gap-3">
               {planosTreino.map(plano => (
-                <Link
-                  key={plano.id}
-                  href={`/admin/treinos/${plano.id}`}
-                  className="bg-surface border border-border rounded-xl px-5 py-4 flex items-center justify-between hover:border-primary/50 hover:bg-surface-light transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
+                <div key={plano.id} className="bg-surface border border-border rounded-xl px-5 py-4 flex items-center justify-between hover:border-primary/50 hover:bg-surface-light transition-colors group">
+                  <Link href={`/admin/treinos/${plano.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
                         <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
@@ -545,11 +553,24 @@ export default function PerfilAlunoPage() {
                         {plano.active ? "Ativa" : "Inativa"}
                       </span>
                     </div>
+                  </Link>
+                  <div className="flex items-center gap-2 shrink-0 ml-3">
+                    <Link href={`/admin/treinos/${plano.id}`} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-primary/10 text-muted hover:text-primary transition-colors">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                      </svg>
+                    </Link>
+                    <button
+                      onClick={() => setConfirmarExcluirPlano(plano)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-500/10 text-muted hover:text-red-400 transition-colors"
+                      title="Excluir ficha"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/>
+                      </svg>
+                    </button>
                   </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted group-hover:text-primary transition-colors">
-                    <polyline points="9 18 15 12 9 6"/>
-                  </svg>
-                </Link>
+                </div>
               ))}
             </div>
           )}
@@ -715,6 +736,36 @@ export default function PerfilAlunoPage() {
               );
             })()
           )}
+        </div>
+      )}
+
+      {/* ── Modal: Confirmar exclusão de ficha ── */}
+      {confirmarExcluirPlano && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setConfirmarExcluirPlano(null)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-5" onClick={e => e.stopPropagation()}>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-bold text-foreground">Excluir ficha</h2>
+              <p className="text-sm text-muted">
+                Tem certeza que deseja excluir <span className="text-foreground font-medium">"{confirmarExcluirPlano.name}"</span>? Esta ação não pode ser desfeita.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmarExcluirPlano(null)}
+                className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light hover:text-foreground transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => excluirPlano(confirmarExcluirPlano)}
+                disabled={excluindoPlano}
+                className="flex-1 h-10 rounded-lg bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors disabled:opacity-50"
+              >
+                {excluindoPlano ? "Excluindo..." : "Excluir"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
