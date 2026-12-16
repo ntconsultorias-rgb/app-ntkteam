@@ -42,6 +42,17 @@ export default function ExerciciosPage() {
   const inputImagemRef = useRef<HTMLInputElement>(null);
   const inputVideoRef  = useRef<HTMLInputElement>(null);
 
+  // Editar exercício
+  const [editando, setEditando] = useState<Exercicio | null>(null);
+  const [formEdit, setFormEdit] = useState({ nome: "", grupoMuscular: "", categoria: "Musculação", youtube: "", imagem: null as string | null, video: null as string | null });
+  const [salvandoEdit, setSalvandoEdit] = useState(false);
+  const [videoFileEdit, setVideoFileEdit] = useState<File | null>(null);
+  const [imagemFileEdit, setImagemFileEdit] = useState<File | null>(null);
+  const inputImagemEditRef = useRef<HTMLInputElement>(null);
+  const inputVideoEditRef  = useRef<HTMLInputElement>(null);
+  const [confirmarExcluir, setConfirmarExcluir] = useState<Exercicio | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+
   useEffect(() => { carregarDados(); }, []);
 
   async function carregarDados() {
@@ -144,6 +155,74 @@ export default function ExerciciosPage() {
       setModalAberto(false);
     }
     setSalvando(false);
+  };
+
+  const abrirEditar = (ex: Exercicio) => {
+    setEditando(ex);
+    setFormEdit({ nome: ex.nome, grupoMuscular: ex.grupoMuscular, categoria: ex.categoria, youtube: ex.youtube, imagem: ex.imagem, video: ex.video ?? null });
+    setVideoFileEdit(null);
+    setImagemFileEdit(null);
+  };
+
+  const salvarEdicao = async () => {
+    if (!editando || !formEdit.nome || !formEdit.grupoMuscular) return;
+    setSalvandoEdit(true);
+
+    let videoUrl = editando.video;
+    let imageUrl = editando.imagem;
+
+    if (videoFileEdit) {
+      const ext = videoFileEdit.name.split(".").pop();
+      const { data, error } = await supabase.storage
+        .from("exercises")
+        .upload(`videos/${Date.now()}.${ext}`, videoFileEdit, { cacheControl: "3600", upsert: false });
+      if (!error && data) {
+        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
+        videoUrl = publicUrl;
+      }
+    }
+
+    if (imagemFileEdit) {
+      const ext = imagemFileEdit.name.split(".").pop();
+      const { data, error } = await supabase.storage
+        .from("exercises")
+        .upload(`images/${Date.now()}.${ext}`, imagemFileEdit, { cacheControl: "3600", upsert: false });
+      if (!error && data) {
+        const { data: { publicUrl } } = supabase.storage.from("exercises").getPublicUrl(data.path);
+        imageUrl = publicUrl;
+      }
+    }
+
+    const { error } = await supabase.from("exercise_catalog").update({
+      name: formEdit.nome,
+      muscle_group: formEdit.grupoMuscular,
+      categoria: formEdit.categoria,
+      youtube_url: formEdit.youtube || null,
+      video_url: videoUrl,
+      image_url: imageUrl,
+    }).eq("id", editando.id);
+
+    if (!error) {
+      setExercicios(prev => prev.map(e => e.id === editando.id ? {
+        ...e,
+        nome: formEdit.nome,
+        grupoMuscular: formEdit.grupoMuscular,
+        categoria: formEdit.categoria,
+        youtube: formEdit.youtube,
+        imagem: imageUrl,
+        video: videoUrl,
+      } : e));
+      setEditando(null);
+    }
+    setSalvandoEdit(false);
+  };
+
+  const excluirExercicio = async (ex: Exercicio) => {
+    setExcluindo(true);
+    await supabase.from("exercise_catalog").delete().eq("id", ex.id);
+    setExercicios(prev => prev.filter(e => e.id !== ex.id));
+    setExcluindo(false);
+    setConfirmarExcluir(null);
   };
 
   const toggleFavorito = (id: string) => {
@@ -286,13 +365,35 @@ export default function ExerciciosPage() {
               </div>
 
               {/* Ações */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 {ex.youtube && (
                   <a href={ex.youtube} target="_blank" rel="noopener noreferrer" className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-light transition-colors text-muted hover:text-red-500">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                     </svg>
                   </a>
+                )}
+                {ex.tipo === "meu" && (
+                  <>
+                    <button
+                      onClick={() => abrirEditar(ex)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-light transition-colors text-muted hover:text-foreground"
+                      title="Editar"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                      </svg>
+                    </button>
+                    <button
+                      onClick={() => setConfirmarExcluir(ex)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-500/10 transition-colors text-muted hover:text-red-400"
+                      title="Excluir"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/>
+                      </svg>
+                    </button>
+                  </>
                 )}
                 <button
                   onClick={() => toggleFavorito(ex.id)}
@@ -459,6 +560,112 @@ export default function ExerciciosPage() {
                 {salvando ? (
                   <><svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg> Salvando...</>
                 ) : "Salvar exercício"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal confirmar exclusão */}
+      {confirmarExcluir && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setConfirmarExcluir(null)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-5" onClick={e => e.stopPropagation()}>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-bold text-foreground">Excluir exercício</h2>
+              <p className="text-sm text-muted">Tem certeza que deseja excluir <span className="text-foreground font-medium">"{confirmarExcluir.nome}"</span>?</p>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">Cancelar</button>
+              <button onClick={() => excluirExercicio(confirmarExcluir)} disabled={excluindo} className="flex-1 h-10 rounded-lg bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors disabled:opacity-50">
+                {excluindo ? "Excluindo..." : "Excluir"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal editar exercício */}
+      {editando && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setEditando(null)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl flex flex-col gap-5 p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-foreground text-lg">Editar exercício</h3>
+              <button onClick={() => setEditando(null)} className="text-muted hover:text-foreground transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            {/* Nome */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Nome do exercício *</label>
+              <input type="text" value={formEdit.nome} onChange={e => setFormEdit(p => ({ ...p, nome: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors"/>
+            </div>
+            {/* Grupo muscular */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Grupo muscular *</label>
+              <select value={formEdit.grupoMuscular} onChange={e => setFormEdit(p => ({ ...p, grupoMuscular: e.target.value }))} className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors">
+                <option value="">Selecione o grupo</option>
+                {gruposMusculares.filter(g => g !== "Todos").map(g => <option key={g}>{g}</option>)}
+              </select>
+            </div>
+            {/* Categoria */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Categoria</label>
+              <div className="flex gap-2 flex-wrap">
+                {categorias.filter(c => c !== "Todas").map(cat => (
+                  <button key={cat} type="button" onClick={() => setFormEdit(p => ({ ...p, categoria: cat }))}
+                    className={`h-8 px-3 rounded-lg border text-xs font-medium transition-colors ${formEdit.categoria === cat ? "bg-primary border-primary text-white" : "border-border text-muted hover:border-primary hover:text-primary"}`}>
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* YouTube */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Link do YouTube</label>
+              <input type="url" value={formEdit.youtube} onChange={e => setFormEdit(p => ({ ...p, youtube: e.target.value }))} placeholder="https://youtube.com/watch?v=..." className="w-full h-10 px-3 rounded-lg border border-border bg-surface-light text-sm text-foreground focus:outline-none focus:border-primary transition-colors"/>
+            </div>
+            {/* Vídeo */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Vídeo do exercício</label>
+              <input ref={inputVideoEditRef} type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { setVideoFileEdit(f); setFormEdit(p => ({ ...p, video: URL.createObjectURL(f) })); }}} className="hidden"/>
+              {formEdit.video ? (
+                <div className="relative rounded-lg overflow-hidden bg-black">
+                  <video src={formEdit.video} controls className="w-full max-h-48 object-contain"/>
+                  <button onClick={() => { setFormEdit(p => ({ ...p, video: null })); setVideoFileEdit(null); }} className="absolute top-2 right-2 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center text-white hover:bg-black/80">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => inputVideoEditRef.current?.click()} className="w-full h-24 rounded-lg border-2 border-dashed border-border hover:border-primary text-muted hover:text-primary transition-colors flex flex-col items-center justify-center gap-2 text-sm">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                  Clique para fazer upload do vídeo
+                </button>
+              )}
+            </div>
+            {/* Imagem */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted">Imagem do exercício</label>
+              <input ref={inputImagemEditRef} type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; if (f) { setImagemFileEdit(f); setFormEdit(p => ({ ...p, imagem: URL.createObjectURL(f) })); }}} className="hidden"/>
+              {formEdit.imagem ? (
+                <div className="relative">
+                  <img src={formEdit.imagem} alt="preview" className="w-full h-36 object-cover rounded-lg"/>
+                  <button onClick={() => { setFormEdit(p => ({ ...p, imagem: null })); setImagemFileEdit(null); }} className="absolute top-2 right-2 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center text-white hover:bg-black/80">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => inputImagemEditRef.current?.click()} className="w-full h-24 rounded-lg border-2 border-dashed border-border hover:border-primary text-muted hover:text-primary transition-colors flex flex-col items-center justify-center gap-2 text-sm">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  Clique para fazer upload da imagem
+                </button>
+              )}
+            </div>
+            <div className="flex gap-3 pt-1">
+              <button onClick={() => setEditando(null)} className="flex-1 h-10 rounded-lg border border-border text-sm text-muted hover:bg-surface-light transition-colors">Cancelar</button>
+              <button onClick={salvarEdicao} disabled={!formEdit.nome || !formEdit.grupoMuscular || salvandoEdit} className="flex-1 h-10 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                {salvandoEdit ? (<><svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Salvando...</>) : "Salvar"}
               </button>
             </div>
           </div>
