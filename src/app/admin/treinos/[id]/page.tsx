@@ -286,13 +286,37 @@ export default function TreinoEditorPage() {
   }
 
   async function carregarCatalogo() {
-    const { data } = await supabase
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // Busca exercícios públicos (do app)
+    const { data: publicos } = await supabase
       .from("exercise_catalog")
       .select("name, muscle_group")
+      .is("trainer_id", null)
       .order("muscle_group")
       .order("name");
-    if (data && data.length > 0) {
-      setCatalogo(data.map(e => ({ nome: e.name, grupo: e.muscle_group })));
+
+    // Busca exercícios do trainer logado
+    let proprios: { name: string; muscle_group: string }[] = [];
+    if (user) {
+      const { data: t } = await supabase.from("trainers").select("id").eq("user_id", user.id).single();
+      if (t) {
+        const { data } = await supabase
+          .from("exercise_catalog")
+          .select("name, muscle_group")
+          .eq("trainer_id", t.id)
+          .order("muscle_group")
+          .order("name");
+        proprios = data ?? [];
+      }
+    }
+
+    const todos = [...(publicos ?? []), ...proprios];
+    if (todos.length > 0) {
+      // Remove duplicatas por nome
+      const uniq = Array.from(new Map(todos.map(e => [e.name, e])).values());
+      uniq.sort((a, b) => a.name.localeCompare(b.name));
+      setCatalogo(uniq.map(e => ({ nome: e.name, grupo: e.muscle_group })));
     }
   }
 
