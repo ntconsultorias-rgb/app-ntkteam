@@ -19,7 +19,7 @@ const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo 
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
 function getYoutubeId(url: string) {
-  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&\n?#]+)/);
+  const match = url.match(/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([^&\n?#\s]+)/);
   return match ? match[1] : null;
 }
 
@@ -709,14 +709,19 @@ export default function ExerciciosPage() {
                 </div>
               </div>
 
-              {/* Mídia */}
-              {ex.video ? (
-                <div className="bg-black">
-                  <video src={ex.video} controls autoPlay className="w-full max-h-64 object-contain"/>
-                </div>
-              ) : ytId ? (
+              {/* Mídia — YouTube tem prioridade sobre tudo */}
+              {ytId ? (
                 <div className="aspect-video">
                   <iframe src={`https://www.youtube.com/embed/${ytId}`} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/>
+                </div>
+              ) : ex.youtube ? (
+                <a href={ex.youtube} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center gap-3 py-10 bg-black/40 hover:bg-black/60 transition-colors">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" className="text-red-500"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-2.75 12.4 12.4 0 0 0-8.65-.35A4.83 4.83 0 0 1 4.41 6.4a12.5 12.5 0 0 0 0 11.21 4.83 4.83 0 0 1 2.76 2.76 12.4 12.4 0 0 0 9.66 0 4.83 4.83 0 0 1 2.76-2.76 12.5 12.5 0 0 0 0-11.21zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+                  <span className="text-sm text-muted">Abrir vídeo no YouTube</span>
+                </a>
+              ) : ex.video ? (
+                <div className="bg-black">
+                  <video src={ex.video} controls autoPlay className="w-full max-h-64 object-contain"/>
                 </div>
               ) : ex.imagem ? (
                 <img src={ex.imagem} alt={ex.nome} className="w-full h-52 object-cover"/>
