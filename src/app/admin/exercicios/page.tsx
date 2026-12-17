@@ -18,9 +18,27 @@ type Exercicio = {
 const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo máximo", "Glúteo médio", "Adutor", "Panturrilha", "Lombar", "Latíssimo", "Upper back", "Deltóide", "Deltóide lateral", "Deltóide anterior", "Deltóide posterior", "Peito", "Tríceps", "Bíceps", "Antebraço", "Abdômen", "Cardio"];
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
-function getYoutubeId(url: string) {
-  const match = url.match(/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([^&\n?#\s]+)/);
-  return match ? match[1] : null;
+function getYoutubeId(url: string): string | null {
+  if (!url) return null;
+  const patterns = [
+    /[?&]v=([^&\n?#\s]+)/,
+    /youtu\.be\/([^&\n?#\s]+)/,
+    /youtube\.com\/(?:embed|shorts|v)\/([^&\n?#\s]+)/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function getYoutubeEmbedUrl(url: string): string | null {
+  if (!url) return null;
+  const videoId = getYoutubeId(url);
+  const listMatch = url.match(/[?&]list=([^&\n?#\s]+)/);
+  if (videoId) return `https://www.youtube.com/embed/${videoId}${listMatch ? `?list=${listMatch[1]}` : ""}`;
+  if (listMatch) return `https://www.youtube.com/embed/videoseries?list=${listMatch[1]}`;
+  return null;
 }
 
 export default function ExerciciosPage() {
@@ -339,7 +357,7 @@ export default function ExerciciosPage() {
             >
               {/* Thumbnail */}
               <button
-                onClick={() => ex.youtube ? window.open(ex.youtube, "_blank") : setPreviewExercicio(ex)}
+                onClick={() => setPreviewExercicio(ex)}
                 className="w-20 h-16 rounded-lg bg-surface-light flex items-center justify-center shrink-0 overflow-hidden relative group"
               >
                 {ex.imagem ? (
@@ -367,7 +385,7 @@ export default function ExerciciosPage() {
               </button>
 
               {/* Info */}
-              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => ex.youtube ? window.open(ex.youtube, "_blank") : setPreviewExercicio(ex)}>
+              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setPreviewExercicio(ex)}>
                 <p className="font-bold text-foreground text-sm">{ex.nome}</p>
                 <div className="flex gap-1.5 mt-1 flex-wrap">
                   <span className="text-xs px-2 py-0.5 rounded-full bg-surface-light border border-border text-muted">{ex.grupoMuscular}</span>
@@ -689,7 +707,7 @@ export default function ExerciciosPage() {
       {/* Modal preview exercício */}
       {previewExercicio && (() => {
         const ex = exercicios.find(e => e.id === previewExercicio.id) ?? previewExercicio;
-        const ytId = getYoutubeId(ex.youtube);
+        const embedUrl = getYoutubeEmbedUrl(ex.youtube);
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setPreviewExercicio(null)}>
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
@@ -710,15 +728,10 @@ export default function ExerciciosPage() {
               </div>
 
               {/* Mídia — YouTube tem prioridade sobre tudo */}
-              {ytId ? (
+              {embedUrl ? (
                 <div className="aspect-video">
-                  <iframe src={`https://www.youtube.com/embed/${ytId}`} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/>
+                  <iframe src={embedUrl} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/>
                 </div>
-              ) : ex.youtube ? (
-                <a href={ex.youtube} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center gap-3 py-10 bg-black/40 hover:bg-black/60 transition-colors">
-                  <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" className="text-red-500"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-2.75 12.4 12.4 0 0 0-8.65-.35A4.83 4.83 0 0 1 4.41 6.4a12.5 12.5 0 0 0 0 11.21 4.83 4.83 0 0 1 2.76 2.76 12.4 12.4 0 0 0 9.66 0 4.83 4.83 0 0 1 2.76-2.76 12.5 12.5 0 0 0 0-11.21zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
-                  <span className="text-sm text-muted">Abrir vídeo no YouTube</span>
-                </a>
               ) : ex.video ? (
                 <div className="bg-black">
                   <video src={ex.video} controls autoPlay className="w-full max-h-64 object-contain"/>
