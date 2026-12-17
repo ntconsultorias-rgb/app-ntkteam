@@ -339,7 +339,7 @@ export default function ExerciciosPage() {
             >
               {/* Thumbnail */}
               <button
-                onClick={() => setPreviewExercicio(ex)}
+                onClick={() => ex.youtube ? window.open(ex.youtube, "_blank") : setPreviewExercicio(ex)}
                 className="w-20 h-16 rounded-lg bg-surface-light flex items-center justify-center shrink-0 overflow-hidden relative group"
               >
                 {ex.imagem ? (
@@ -357,7 +357,7 @@ export default function ExerciciosPage() {
                     <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z" />
                   </svg>
                 )}
-                {(ytId || ex.video) && (
+                {(ytId || ex.youtube || ex.video) && (
                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
                       <polygon points="5 3 19 12 5 21 5 3" />
@@ -367,7 +367,7 @@ export default function ExerciciosPage() {
               </button>
 
               {/* Info */}
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => ex.youtube ? window.open(ex.youtube, "_blank") : setPreviewExercicio(ex)}>
                 <p className="font-bold text-foreground text-sm">{ex.nome}</p>
                 <div className="flex gap-1.5 mt-1 flex-wrap">
                   <span className="text-xs px-2 py-0.5 rounded-full bg-surface-light border border-border text-muted">{ex.grupoMuscular}</span>
