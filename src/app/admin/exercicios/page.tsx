@@ -131,7 +131,14 @@ export default function ExerciciosPage() {
     let videoUrl: string | null = null;
     let imageUrl: string | null = null;
 
-    if (videoFile) videoUrl = await uploadArquivo(videoFile, "videos");
+    if (videoFile) {
+      if (videoFile.size > 50 * 1024 * 1024) {
+        alert("Vídeo muito grande (máx. 50 MB). Comprima o arquivo ou use o link do YouTube.");
+        setSalvando(false);
+        return;
+      }
+      videoUrl = await uploadArquivo(videoFile, "videos");
+    }
     if (imagemFile) imageUrl = await uploadArquivo(imagemFile, "images");
 
     const { data, error } = await supabase.from("exercise_catalog").insert({
@@ -178,7 +185,14 @@ export default function ExerciciosPage() {
     let videoUrl = editando.video;
     let imageUrl = editando.imagem;
 
-    if (videoFileEdit) videoUrl = await uploadArquivo(videoFileEdit, "videos");
+    if (videoFileEdit) {
+      if (videoFileEdit.size > 50 * 1024 * 1024) {
+        alert("Vídeo muito grande (máx. 50 MB). Comprima o arquivo ou use o link do YouTube.");
+        setSalvandoEdit(false);
+        return;
+      }
+      videoUrl = await uploadArquivo(videoFileEdit, "videos");
+    }
     if (imagemFileEdit) imageUrl = await uploadArquivo(imagemFileEdit, "images");
 
     const { data: { session } } = await supabase.auth.getSession();
@@ -628,7 +642,7 @@ export default function ExerciciosPage() {
             </div>
             {/* Vídeo */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted">Vídeo do exercício</label>
+              <label className="text-xs font-medium text-muted">Vídeo do exercício <span className="text-muted/60 font-normal normal-case">(máx. 50 MB — prefira YouTube para vídeos maiores)</span></label>
               <input ref={inputVideoEditRef} type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { setVideoFileEdit(f); setFormEdit(p => ({ ...p, video: URL.createObjectURL(f) })); }}} className="hidden"/>
               {formEdit.video ? (
                 <div className="relative rounded-lg overflow-hidden bg-black">
