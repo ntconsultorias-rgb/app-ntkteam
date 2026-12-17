@@ -661,7 +661,7 @@ export default function ExerciciosPage() {
             </div>
             {/* Vídeo */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-muted">Vídeo do exercício <span className="text-muted/60 font-normal normal-case">(máx. 50 MB — prefira YouTube para vídeos maiores)</span></label>
+              <label className="text-xs font-medium text-muted">Vídeo do exercício</label>
               <input ref={inputVideoEditRef} type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) { setVideoFileEdit(f); setFormEdit(p => ({ ...p, video: URL.createObjectURL(f) })); }}} className="hidden"/>
               {formEdit.video ? (
                 <div className="relative rounded-lg overflow-hidden bg-black">
