@@ -57,17 +57,28 @@ export default function ExerciciosPage() {
 
   async function uploadArquivo(file: File, tipo: "videos" | "images"): Promise<string | null> {
     const { data: { session } } = await supabase.auth.getSession();
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("tipo", tipo);
+    const ext = file.name.split(".").pop() ?? "bin";
+
+    // 1. Pede URL assinada ao servidor
     const res = await fetch("/api/upload-exercise-file", {
       method: "POST",
-      headers: { "Authorization": `Bearer ${session?.access_token ?? ""}` },
-      body: fd,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${session?.access_token ?? ""}`,
+      },
+      body: JSON.stringify({ tipo, ext }),
     });
     const json = await res.json();
-    if (!res.ok) { alert("Erro no upload: " + json.error); return null; }
-    return json.url as string;
+    if (!res.ok) { alert("Erro ao gerar URL de upload: " + json.error); return null; }
+
+    // 2. Faz upload direto no Supabase Storage (sem passar pelo Vercel)
+    const { error: uploadErr } = await supabase.storage
+      .from("exercises")
+      .uploadToSignedUrl(json.path, json.token, file, { contentType: file.type });
+
+    if (uploadErr) { alert("Erro no upload do arquivo: " + uploadErr.message); return null; }
+
+    return json.publicUrl as string;
   }
 
   async function carregarDados() {
