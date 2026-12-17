@@ -89,7 +89,18 @@ export default function ExerciciosPage() {
     const json = await res.json();
     if (!res.ok) { alert("Erro ao gerar URL de upload: " + json.error); return null; }
 
-    // 2. Faz upload direto no Supabase Storage (sem passar pelo Vercel)
+    // R2 (vídeos): upload direto via PUT na URL presignada
+    if (json.tipo === "r2") {
+      const uploadRes = await fetch(json.signedUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+      if (!uploadRes.ok) { alert("Erro no upload do vídeo para R2"); return null; }
+      return json.publicUrl as string;
+    }
+
+    // Supabase (imagens): upload via SDK
     const { error: uploadErr } = await supabase.storage
       .from("exercises")
       .uploadToSignedUrl(json.path, json.token, file, { contentType: file.type });
@@ -150,11 +161,6 @@ export default function ExerciciosPage() {
     let imageUrl: string | null = null;
 
     if (videoFile) {
-      if (videoFile.size > 50 * 1024 * 1024) {
-        alert("Vídeo muito grande (máx. 50 MB). Comprima o arquivo ou use o link do YouTube.");
-        setSalvando(false);
-        return;
-      }
       videoUrl = await uploadArquivo(videoFile, "videos");
     }
     if (imagemFile) imageUrl = await uploadArquivo(imagemFile, "images");
@@ -204,11 +210,6 @@ export default function ExerciciosPage() {
     let imageUrl = editando.imagem;
 
     if (videoFileEdit) {
-      if (videoFileEdit.size > 50 * 1024 * 1024) {
-        alert("Vídeo muito grande (máx. 50 MB). Comprima o arquivo ou use o link do YouTube.");
-        setSalvandoEdit(false);
-        return;
-      }
       videoUrl = await uploadArquivo(videoFileEdit, "videos");
     }
     if (imagemFileEdit) imageUrl = await uploadArquivo(imagemFileEdit, "images");
