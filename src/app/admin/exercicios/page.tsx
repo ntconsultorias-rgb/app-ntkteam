@@ -19,7 +19,7 @@ const gruposMusculares = ["Todos", "Quadríceps", "Posterior de coxa", "Glúteo 
 const categorias = ["Todas", "Musculação", "Funcional", "Cardio", "Alongamento", "Mobilidade"];
 
 function getYoutubeId(url: string) {
-  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
+  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&\n?#]+)/);
   return match ? match[1] : null;
 }
 
@@ -687,41 +687,67 @@ export default function ExerciciosPage() {
       )}
 
       {/* Modal preview exercício */}
-      {previewExercicio && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setPreviewExercicio(null)} />
-          <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md mx-4 overflow-hidden shadow-2xl">
-            {previewExercicio.video ? (
-              <div className="bg-black">
-                <video src={previewExercicio.video} controls autoPlay className="w-full max-h-72 object-contain" />
+      {previewExercicio && (() => {
+        const ex = exercicios.find(e => e.id === previewExercicio.id) ?? previewExercicio;
+        const ytId = getYoutubeId(ex.youtube);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setPreviewExercicio(null)}>
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
+            <div className="relative bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+              {/* Topo: nome + tags */}
+              <div className="px-5 pt-5 pb-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-bold text-foreground text-lg leading-tight">{ex.nome}</h3>
+                  <button onClick={() => setPreviewExercicio(null)} className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-light text-muted hover:text-foreground transition-colors">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-surface-light border border-border text-muted">{ex.grupoMuscular}</span>
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-surface-light border border-border text-muted">{ex.categoria}</span>
+                  {ex.tipo === "meu" && <span className="text-xs px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary">Meu</span>}
+                </div>
               </div>
-            ) : previewExercicio.youtube && getYoutubeId(previewExercicio.youtube) ? (
-              <div className="aspect-video">
-                <iframe
-                  src={`https://www.youtube.com/embed/${getYoutubeId(previewExercicio.youtube)}`}
-                  className="w-full h-full"
-                  allowFullScreen
-                />
-              </div>
-            ) : previewExercicio.imagem ? (
-              <img src={previewExercicio.imagem} alt={previewExercicio.nome} className="w-full h-48 object-cover" />
-            ) : (
-              <div className="w-full h-32 bg-surface-light flex items-center justify-center">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
-                  <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z" />
-                </svg>
-              </div>
-            )}
-            <div className="p-5">
-              <h3 className="font-bold text-foreground text-lg">{previewExercicio.nome}</h3>
-              <div className="flex gap-2 mt-2">
-                <span className="text-xs px-2 py-1 rounded-full bg-surface-light border border-border text-muted">{previewExercicio.grupoMuscular}</span>
-                <span className="text-xs px-2 py-1 rounded-full bg-surface-light border border-border text-muted">{previewExercicio.categoria}</span>
+
+              {/* Mídia */}
+              {ex.video ? (
+                <div className="bg-black">
+                  <video src={ex.video} controls autoPlay className="w-full max-h-64 object-contain"/>
+                </div>
+              ) : ytId ? (
+                <div className="aspect-video">
+                  <iframe src={`https://www.youtube.com/embed/${ytId}`} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"/>
+                </div>
+              ) : ex.imagem ? (
+                <img src={ex.imagem} alt={ex.nome} className="w-full h-52 object-cover"/>
+              ) : (
+                <div className="w-full h-40 bg-surface-light flex items-center justify-center">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-muted">
+                    <path d="M6 4v16M18 4v16M3 8h3m12 0h3M3 16h3m12 0h3M9 4h6v16H9z"/>
+                  </svg>
+                </div>
+              )}
+
+              {/* Botões */}
+              <div className="flex flex-col gap-2 p-4">
+                {ex.tipo === "meu" && (
+                  <>
+                    <button onClick={() => { setPreviewExercicio(null); abrirEditar(ex); }} className="w-full h-11 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors">
+                      Editar
+                    </button>
+                    <button onClick={() => { setPreviewExercicio(null); setConfirmarExcluir(ex); }} className="w-full h-11 rounded-xl border border-red-500/40 text-red-400 text-sm font-semibold hover:bg-red-500/10 transition-colors">
+                      Excluir
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setPreviewExercicio(null)} className="w-full h-11 rounded-xl border border-border text-muted text-sm font-semibold hover:bg-surface-light hover:text-foreground transition-colors">
+                  Fechar
+                </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
